@@ -23,7 +23,7 @@ export function ResetPasswordEmail({ url, name, device, ip }: EmailProps) {
 
   return (
     <Html lang="en">
-      <Preview>We&apos;ve received a request to reset your account password. Click here for more information.</Preview>
+      <Preview>We&apos;ve received a request to reset your account password.</Preview>
       <Tailwind>
         <Head />
         <Body className="font-sans">
