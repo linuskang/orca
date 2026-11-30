@@ -21,6 +21,7 @@ function resolvePasskeyConfig() {
     parsedUrl = new URL(fallbackUrl)
   }
 
+
   return {
     rpID: env.PASSKEY_RP_ID ?? parsedUrl.hostname,
     rpName: "Orca",
