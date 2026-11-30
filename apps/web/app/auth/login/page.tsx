@@ -31,33 +31,28 @@ export default function Page() {
   const router = useRouter()
 
   useEffect(() => {
-    let active = true
-
-    const initConditionalPasskey = async () => {
-      if (
-        typeof window === "undefined" ||
-        typeof PublicKeyCredential === "undefined" ||
-        typeof PublicKeyCredential.isConditionalMediationAvailable !==
-          "function"
-      ) {
-        return
-      }
-
-      const available =
-        await PublicKeyCredential.isConditionalMediationAvailable().catch(
-          () => false
-        )
-      if (!available || !active) return
-
-      const result = await authClient.signIn.passkey({ autoFill: true })
-      if (!active) return
-
-      if (!result.error && result.data) {
-        router.push("/dashboard")
-      }
+    if (
+      typeof PublicKeyCredential === "undefined" ||
+      !PublicKeyCredential.isConditionalMediationAvailable
+    ) {
+      return
     }
 
-    void initConditionalPasskey()
+    let active = true
+
+    void PublicKeyCredential.isConditionalMediationAvailable()
+      .then((available) => {
+        if (!available || !active) return
+        return authClient.signIn.passkey({
+          autoFill: true,
+          fetchOptions: {
+            onSuccess() {
+              if (active) router.push("/dashboard")
+            },
+          },
+        })
+      })
+      .catch(() => {})
 
     return () => {
       active = false
@@ -68,20 +63,19 @@ export default function Page() {
     setPasskeyDisabled(true)
     setError(null)
 
-    const result = await authClient.signIn.passkey()
+    const { error: passkeyError } = await authClient.signIn.passkey({
+      fetchOptions: {
+        onSuccess() {
+          router.push("/dashboard")
+        },
+      },
+    })
 
     setPasskeyDisabled(false)
 
-    if (result.error) {
-      const code = "code" in result.error ? result.error.code : undefined
-      if (isPasskeyCancelledError(code)) {
-        return
-      }
-      setError(result.error.message ?? "Passkey sign-in failed")
-      return
+    if (passkeyError && !isPasskeyCancelledError(passkeyError)) {
+      setError(passkeyError.message ?? "Passkey sign-in failed")
     }
-
-    router.push("/dashboard")
   }
 
   const signIn = async (d: LoginFormData) => {
@@ -115,7 +109,7 @@ export default function Page() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center">
-      <Card className="w-full max-w-sm gap-0 p-0 shadow-md">
+      <Card className="w-full max-w-sm bg-card shadow-md">
         <div className="rounded-b-xl border-b border-inner-border bg-inner-card p-4">
           <h1 className="text-xl font-semibold text-foreground">Orca</h1>
           <p className="mt-1 text-xs text-card-foreground">

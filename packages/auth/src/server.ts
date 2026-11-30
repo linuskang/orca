@@ -12,23 +12,6 @@ import { parseUserAgent} from "./utilities/user-agent"
 import { ResetPasswordEmail } from "./emailTemplates/resetPassword";
 import { SuccessfulPasswordResetEmail } from "./emailTemplates/successfulPasswordReset"
 
-function resolvePasskeyConfig() {
-  const fallbackUrl = "http://localhost:3000"
-  let parsedUrl: URL
-  try {
-    parsedUrl = new URL(env.BETTER_AUTH_URL || fallbackUrl)
-  } catch {
-    parsedUrl = new URL(fallbackUrl)
-  }
-
-
-  return {
-    rpID: env.PASSKEY_RP_ID ?? parsedUrl.hostname,
-    rpName: "Orca",
-    origin: env.PASSKEY_ORIGIN ?? parsedUrl.origin,
-  }
-}
-
 export const auth = betterAuth({
   appName: "Orca",
 
@@ -87,14 +70,13 @@ export const auth = betterAuth({
       issuer: "Orca",
     }),
     passkey({
-      ...resolvePasskeyConfig(),
+      rpName: "Orca",
+      rpID: env.PASSKEY_RP_ID,
+      origin: env.PASSKEY_ORIGIN,
       registration: {
-        afterVerification: ({ verification }) => {
-          const detectedName = getAuthenticatorName(
-            verification.registrationInfo?.aaguid
-          )
-          return detectedName ? { name: detectedName } : undefined
-        },
+        afterVerification: ({ verification }) => ({
+          name: getAuthenticatorName(verification.registrationInfo?.aaguid),
+        }),
       },
     }),
   ],

@@ -9,12 +9,13 @@ import { authClient } from "@/lib/auth-client"
 import { parseTotpSecret } from "@/lib/security"
 import { BackupCodesGrid } from "@/components/profile/backup-codes-grid"
 import {
-  ProfileCard,
-  ProfileCardContent,
-  ProfileCardDescription,
-  ProfileCardHeader,
-  ProfileCardTitle,
-} from "@/components/profile/section-card"
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -85,22 +86,22 @@ export function TwoFactorSection({
   return (
     <>
       {variant === "card" ? (
-        <ProfileCard>
-          <ProfileCardHeader>
-            <div className="min-w-0">
-              <ProfileCardTitle>Two-Factor Authentication</ProfileCardTitle>
-              <ProfileCardDescription>
-                Add an extra layer of security when signing in with a password.
-              </ProfileCardDescription>
-            </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Two-Factor Authentication</CardTitle>
+            <CardDescription>
+              Add an extra layer of security when signing in with a password.
+            </CardDescription>
             {isEnabled && (
-              <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                Enabled
-              </Badge>
+              <CardAction>
+                <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                  Enabled
+                </Badge>
+              </CardAction>
             )}
-          </ProfileCardHeader>
+          </CardHeader>
 
-          <ProfileCardContent>
+          <CardContent>
             <div className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
@@ -120,8 +121,8 @@ export function TwoFactorSection({
 
               {actions}
             </div>
-          </ProfileCardContent>
-        </ProfileCard>
+          </CardContent>
+        </Card>
       ) : (
         <div className="flex items-center justify-between gap-4 rounded-lg border border-sidebar-border px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">

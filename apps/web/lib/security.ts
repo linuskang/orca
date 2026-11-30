@@ -1,3 +1,5 @@
+import { PASSKEY_ERROR_CODES } from "@/lib/auth-client"
+
 export function parseTotpSecret(totpURI: string): string | null {
   try {
     const parsed = new URL(totpURI)
@@ -32,25 +34,18 @@ export function downloadBackupCodes(codes: string[], email?: string): void {
   URL.revokeObjectURL(url)
 }
 
-const PASSKEY_CANCELLED_CODES = new Set([
-  "AUTH_CANCELLED",
-  "REGISTRATION_CANCELLED",
+const PASSKEY_CANCELLED_CODES = new Set<string>([
+  PASSKEY_ERROR_CODES.AUTH_CANCELLED.code,
+  PASSKEY_ERROR_CODES.REGISTRATION_CANCELLED.code,
   "ERROR_CEREMONY_ABORTED",
 ])
 
-export function isPasskeyCancelledError(code?: string): boolean {
-  return typeof code === "string" && PASSKEY_CANCELLED_CODES.has(code)
-}
-
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-})
-
-export function formatPasskeyDate(date?: Date | string | null): string | null {
-  if (!date) return null
-  const parsed = date instanceof Date ? date : new Date(date)
-  if (Number.isNaN(parsed.getTime())) return null
-  return dateFormatter.format(parsed)
+export function isPasskeyCancelledError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    PASSKEY_CANCELLED_CODES.has(error.code)
+  )
 }

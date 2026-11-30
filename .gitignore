@@ -41,7 +41,7 @@ yarn-error.log*
 .vercel
 
 # typescript
-*.tsbuildinfo
+*cdn.tsbuildinfo
 next-env.d.ts
 
 # allow committed example env

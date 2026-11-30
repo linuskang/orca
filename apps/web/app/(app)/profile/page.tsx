@@ -4,16 +4,10 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Laptop, Loader2 } from "lucide-react"
+import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client"
 import { PasskeysSection } from "@/components/profile/passkeys-section"
-import {
-  ProfileCard,
-  ProfileCardContent,
-  ProfileCardDescription,
-  ProfileCardHeader,
-  ProfileCardTitle,
-} from "@/components/profile/section-card"
 import { TwoFactorSection } from "@/components/profile/two-factor-section"
 import { PageBreadcrumb } from "@/components/sidebar/breadcrumb"
 import { createForm, useForm } from "@workspace/ui/components/form"
@@ -24,9 +18,19 @@ import {
 } from "@workspace/ui/components/avatar"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Switch } from "@workspace/ui/components/switch"
+
+import { initial } from "@/lib/client-utils"
 
 type SessionRecord = {
   id: string
@@ -121,6 +125,17 @@ type SecurityFormData = {
 const ProfileForm = createForm<ProfileFormData>()
 const SecurityForm = createForm<SecurityFormData>()
 
+function Profile() {
+  const { data: session } = authClient.useSession()
+  if (!session) return null;
+
+  const [pending, setPending] = useState(false)
+
+  const form = useForm<ProfileFormData>()
+
+
+}
+
 function ProfileSection() {
   const { data: session } = authClient.useSession()
   const user = session?.user
@@ -163,19 +178,15 @@ function ProfileSection() {
 
   return (
     <ProfileForm form={form} onSubmit={handleSave}>
-      <ProfileCard>
-        <ProfileCardHeader>
-          <div className="min-w-0">
-            <ProfileForm.Title className="text-sm font-semibold tracking-tight text-foreground">
-              Profile Details
-            </ProfileForm.Title>
-            <ProfileForm.Description className="mt-1 text-xs text-muted-foreground">
-              Manage your avatar, display name, and email.
-            </ProfileForm.Description>
-          </div>
-        </ProfileCardHeader>
+      <Card>
+        <CardHeader>
+          <CardTitle render={<ProfileForm.Title />}>Profile Details</CardTitle>
+          <CardDescription render={<ProfileForm.Description />}>
+            Manage your avatar, display name, and email.
+          </CardDescription>
+        </CardHeader>
 
-        <ProfileCardContent className="space-y-4">
+        <CardContent className="space-y-4">
           <div className="space-y-2">
             <span className="text-xs font-medium text-foreground">Avatar</span>
 
@@ -240,8 +251,8 @@ function ProfileSection() {
               </Button>
             </ProfileForm.Submit>
           </div>
-        </ProfileCardContent>
-      </ProfileCard>
+        </CardContent>
+      </Card>
     </ProfileForm>
   )
 }
@@ -284,19 +295,15 @@ function PasswordSection() {
 
   return (
     <SecurityForm form={form} onSubmit={handlePasswordChange}>
-      <ProfileCard>
-        <ProfileCardHeader>
-          <div className="min-w-0">
-            <SecurityForm.Title className="text-sm font-semibold tracking-tight text-foreground">
-              Password
-            </SecurityForm.Title>
-            <SecurityForm.Description className="mt-1 text-xs text-muted-foreground">
-              Updating your password will sign out other active sessions.
-            </SecurityForm.Description>
-          </div>
-        </ProfileCardHeader>
+      <Card>
+        <CardHeader>
+          <CardTitle render={<SecurityForm.Title />}>Password</CardTitle>
+          <CardDescription render={<SecurityForm.Description />}>
+            Updating your password will sign out other active sessions.
+          </CardDescription>
+        </CardHeader>
 
-        <ProfileCardContent className="space-y-4">
+        <CardContent className="space-y-4">
           <div className="space-y-3">
             <SecurityForm.Item name="currentPassword">
               <div className="space-y-1.5">
@@ -366,8 +373,8 @@ function PasswordSection() {
               </Button>
             </SecurityForm.Submit>
           </div>
-        </ProfileCardContent>
-      </ProfileCard>
+        </CardContent>
+      </Card>
     </SecurityForm>
   )
 }
@@ -424,35 +431,35 @@ function SessionsSection() {
   }
 
   return (
-    <ProfileCard>
-      <ProfileCardHeader>
-        <div className="min-w-0">
-          <ProfileCardTitle>Active Sessions</ProfileCardTitle>
-          <ProfileCardDescription>
-            Devices currently signed into your account.
-          </ProfileCardDescription>
-        </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Active Sessions</CardTitle>
+        <CardDescription>
+          Devices currently signed into your account.
+        </CardDescription>
 
         {otherSessionsCount > 0 && (
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={revokingAll}
-            onClick={handleRevokeOthers}
-          >
-            {revokingAll && <Loader2 className="animate-spin" />}
-            Sign out others
-          </Button>
+          <CardAction>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={revokingAll}
+              onClick={handleRevokeOthers}
+            >
+              {revokingAll && <Loader2 className="animate-spin" />}
+              Sign out others
+            </Button>
+          </CardAction>
         )}
-      </ProfileCardHeader>
+      </CardHeader>
 
       {loading ? (
-        <ProfileCardContent className="space-y-2">
+        <CardContent className="space-y-2">
           <Skeleton className="h-10 w-full rounded-md" />
           <Skeleton className="h-10 w-full rounded-md" />
-        </ProfileCardContent>
+        </CardContent>
       ) : sessions.length > 0 ? (
-        <ProfileCardContent className="divide-y divide-inner-border p-0">
+        <CardContent className="divide-y divide-inner-border p-0">
           {sessions.map((item) => {
             const isCurrent = item.token === currentToken
             return (
@@ -501,15 +508,15 @@ function SessionsSection() {
               </div>
             )
           })}
-        </ProfileCardContent>
+        </CardContent>
       ) : (
-        <ProfileCardContent>
+        <CardContent>
           <p className="text-xs text-muted-foreground">
             No active sessions found.
           </p>
-        </ProfileCardContent>
+        </CardContent>
       )}
-    </ProfileCard>
+    </Card>
   )
 }
 
@@ -545,17 +552,15 @@ function NotificationsSection() {
   ]
 
   return (
-    <ProfileCard>
-      <ProfileCardHeader>
-        <div className="min-w-0">
-          <ProfileCardTitle>Notifications</ProfileCardTitle>
-          <ProfileCardDescription>
-            Choose which account notifications you receive.
-          </ProfileCardDescription>
-        </div>
-      </ProfileCardHeader>
+    <Card>
+      <CardHeader>
+        <CardTitle>Notifications</CardTitle>
+        <CardDescription>
+          Choose which account notifications you receive.
+        </CardDescription>
+      </CardHeader>
 
-      <ProfileCardContent className="divide-y divide-inner-border p-0">
+      <CardContent className="divide-y divide-inner-border p-0">
         {items.map((item) => (
           <div
             key={item.key}
@@ -577,7 +582,7 @@ function NotificationsSection() {
             />
           </div>
         ))}
-      </ProfileCardContent>
-    </ProfileCard>
+      </CardContent>
+    </Card>
   )
 }

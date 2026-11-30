@@ -4,15 +4,16 @@ import * as React from "react"
 import { toast } from "sonner"
 import { KeyRound, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 
-import { authClient } from "@/lib/auth-client"
-import { formatPasskeyDate, isPasskeyCancelledError } from "@/lib/security"
+import { authClient, type Passkey } from "@/lib/auth-client"
+import { isPasskeyCancelledError } from "@/lib/security"
 import {
-  ProfileCard,
-  ProfileCardContent,
-  ProfileCardDescription,
-  ProfileCardHeader,
-  ProfileCardTitle,
-} from "@/components/profile/section-card"
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,12 +37,54 @@ import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
-type PasskeyRecord = {
-  id: string
-  name?: string | null
-  deviceType: string
-  backedUp: boolean
-  createdAt?: Date | string | null
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+})
+
+function formatPasskeyMetadata(passkey: Passkey) {
+  const deviceLabel = passkey.backedUp ? "Synced" : "Single device"
+  const parsed = passkey.createdAt ? new Date(passkey.createdAt) : null
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return deviceLabel
+  }
+  return `${deviceLabel} · Added ${dateFormatter.format(parsed)}`
+}
+
+function PasskeyActions({
+  passkey,
+  onRename,
+  onDelete,
+}: {
+  passkey: Passkey
+  onRename: (passkey: Passkey) => void
+  onDelete: (passkey: Passkey) => void
+}) {
+  const label = passkey.name || "passkey"
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Rename ${label}`}
+        onClick={() => onRename(passkey)}
+      >
+        <Pencil />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="text-muted-foreground hover:text-destructive"
+        aria-label={`Delete ${label}`}
+        onClick={() => onDelete(passkey)}
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  )
 }
 
 export function PasskeysSection({
@@ -51,12 +94,14 @@ export function PasskeysSection({
 } = {}) {
   const { data: passkeys, isPending } = authClient.useListPasskeys()
   const [addOpen, setAddOpen] = React.useState(false)
-  const [editingPasskey, setEditingPasskey] =
-    React.useState<PasskeyRecord | null>(null)
-  const [deletingPasskey, setDeletingPasskey] =
-    React.useState<PasskeyRecord | null>(null)
+  const [editingPasskey, setEditingPasskey] = React.useState<Passkey | null>(
+    null
+  )
+  const [deletingPasskey, setDeletingPasskey] = React.useState<Passkey | null>(
+    null
+  )
 
-  const items = (passkeys as PasskeyRecord[] | null | undefined) ?? []
+  const items = passkeys ?? []
 
   const dialogs = (
     <>
@@ -81,87 +126,61 @@ export function PasskeysSection({
   if (variant === "card") {
     return (
       <>
-        <ProfileCard>
-          <ProfileCardHeader>
-            <div className="min-w-0">
-              <ProfileCardTitle>Passkeys</ProfileCardTitle>
-              <ProfileCardDescription>
-                Sign in using biometrics or a security key.
-              </ProfileCardDescription>
-            </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Passkeys</CardTitle>
+            <CardDescription>
+              Sign in using biometrics or a security key.
+            </CardDescription>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => setAddOpen(true)}
-            >
-              <Plus />
-              Add passkey
-            </Button>
-          </ProfileCardHeader>
+            <CardAction>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setAddOpen(true)}
+              >
+                <Plus />
+                Add passkey
+              </Button>
+            </CardAction>
+          </CardHeader>
 
           {isPending ? (
-            <ProfileCardContent>
+            <CardContent>
               <Skeleton className="h-10 w-full rounded-md" />
-            </ProfileCardContent>
+            </CardContent>
           ) : items.length > 0 ? (
-            <ProfileCardContent className="divide-y divide-inner-border p-0">
-              {items.map((passkey) => {
-                const addedDate = formatPasskeyDate(passkey.createdAt)
-                const deviceLabel = passkey.backedUp
-                  ? "Synced"
-                  : "Single device"
-                const metadata = addedDate
-                  ? `${deviceLabel} · Added ${addedDate}`
-                  : deviceLabel
-
-                return (
-                  <div
-                    key={passkey.id}
-                    className="flex items-center justify-between gap-3 px-4 py-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                        <KeyRound className="size-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-foreground">
-                          {passkey.name || "Passkey"}
-                        </p>
-                        <p className="truncate text-[11px] text-muted-foreground">
-                          {metadata}
-                        </p>
-                      </div>
+            <CardContent className="divide-y divide-inner-border p-0">
+              {items.map((passkey) => (
+                <div
+                  key={passkey.id}
+                  className="flex items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                      <KeyRound className="size-4" />
                     </div>
-
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Rename ${passkey.name || "passkey"}`}
-                        onClick={() => setEditingPasskey(passkey)}
-                      >
-                        <Pencil />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        className="text-muted-foreground hover:text-destructive"
-                        aria-label={`Delete ${passkey.name || "passkey"}`}
-                        onClick={() => setDeletingPasskey(passkey)}
-                      >
-                        <Trash2 />
-                      </Button>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-foreground">
+                        {passkey.name || "Passkey"}
+                      </p>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {formatPasskeyMetadata(passkey)}
+                      </p>
                     </div>
                   </div>
-                )
-              })}
-            </ProfileCardContent>
+
+                  <PasskeyActions
+                    passkey={passkey}
+                    onRename={setEditingPasskey}
+                    onDelete={setDeletingPasskey}
+                  />
+                </div>
+              ))}
+            </CardContent>
           ) : (
-            <ProfileCardContent>
+            <CardContent>
               <div className="flex items-center gap-3">
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                   <KeyRound className="size-4" />
@@ -175,9 +194,9 @@ export function PasskeysSection({
                   </p>
                 </div>
               </div>
-            </ProfileCardContent>
+            </CardContent>
           )}
-        </ProfileCard>
+        </Card>
 
         {dialogs}
       </>
@@ -214,51 +233,27 @@ export function PasskeysSection({
         <Skeleton className="h-12 w-full rounded-lg" />
       ) : items.length > 0 ? (
         <div className="space-y-1.5">
-          {items.map((passkey) => {
-            const addedDate = formatPasskeyDate(passkey.createdAt)
-            const deviceLabel = passkey.backedUp ? "Synced" : "Single device"
-            const metadata = addedDate
-              ? `${deviceLabel} · Added ${addedDate}`
-              : deviceLabel
-
-            return (
-              <div
-                key={passkey.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-sidebar-border bg-card/40 px-3.5 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-foreground">
-                    {passkey.name || "Passkey"}
-                  </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    {metadata}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Rename ${passkey.name || "passkey"}`}
-                    onClick={() => setEditingPasskey(passkey)}
-                  >
-                    <Pencil />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="text-muted-foreground hover:text-destructive"
-                    aria-label={`Delete ${passkey.name || "passkey"}`}
-                    onClick={() => setDeletingPasskey(passkey)}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
+          {items.map((passkey) => (
+            <div
+              key={passkey.id}
+              className="flex items-center justify-between gap-3 rounded-lg border border-sidebar-border bg-card/40 px-3.5 py-2"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-foreground">
+                  {passkey.name || "Passkey"}
+                </p>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {formatPasskeyMetadata(passkey)}
+                </p>
               </div>
-            )
-          })}
+
+              <PasskeyActions
+                passkey={passkey}
+                onRename={setEditingPasskey}
+                onDelete={setDeletingPasskey}
+              />
+            </div>
+          ))}
         </div>
       ) : null}
 
@@ -300,11 +295,9 @@ function AddPasskeyDialog({
     setSubmitting(false)
 
     if (addError) {
-      const code = "code" in addError ? addError.code : undefined
-      if (isPasskeyCancelledError(code)) {
-        return
+      if (!isPasskeyCancelledError(addError)) {
+        setError(addError.message ?? "Failed to register passkey")
       }
-      setError(addError.message ?? "Failed to register passkey")
       return
     }
 
@@ -365,7 +358,7 @@ function RenamePasskeyDialog({
   passkey,
   onOpenChange,
 }: {
-  passkey: PasskeyRecord | null
+  passkey: Passkey | null
   onOpenChange: (open: boolean) => void
 }) {
   const [name, setName] = React.useState("")
@@ -462,7 +455,7 @@ function DeletePasskeyDialog({
   passkey,
   onOpenChange,
 }: {
-  passkey: PasskeyRecord | null
+  passkey: Passkey | null
   onOpenChange: (open: boolean) => void
 }) {
   const [deleting, setDeleting] = React.useState(false)

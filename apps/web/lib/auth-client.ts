@@ -1,1 +1,5 @@
-export { authClient } from "@workspace/auth/client"
+export {
+  authClient,
+  PASSKEY_ERROR_CODES,
+  type Passkey,
+} from "@workspace/auth/client"
