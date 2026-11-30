@@ -2,9 +2,8 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { useTheme } from "next-themes"
 import { toast } from "sonner"
-import { Check, Laptop, Loader2, Monitor, Moon, Sun } from "lucide-react"
+import { Laptop, Loader2 } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
 import { PasskeysSection } from "@/components/profile/passkeys-section"
@@ -17,7 +16,6 @@ import {
 } from "@/components/profile/section-card"
 import { TwoFactorSection } from "@/components/profile/two-factor-section"
 import { PageBreadcrumb } from "@/components/sidebar/breadcrumb"
-import { cn } from "@workspace/ui/lib/utils"
 import { createForm, useForm } from "@workspace/ui/components/form"
 import {
   Avatar,
@@ -192,7 +190,7 @@ function ProfileSection() {
                   Upload
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  JPG, PNG, or WebP supported.
+                  JPG, PNG, or WebP are supported. Picture will be shown in the user menus, and team member lists.
                 </p>
               </div>
             </div>
@@ -511,61 +509,6 @@ function SessionsSection() {
           </p>
         </ProfileCardContent>
       )}
-    </ProfileCard>
-  )
-}
-
-function AppearanceSection() {
-  const { theme, setTheme } = useTheme()
-
-  const options = [
-    { value: "light", label: "Light", icon: Sun },
-    { value: "dark", label: "Dark", icon: Moon },
-    { value: "system", label: "System", icon: Monitor },
-  ] as const
-
-  return (
-    <ProfileCard>
-      <ProfileCardHeader>
-        <div className="min-w-0">
-          <ProfileCardTitle>Appearance</ProfileCardTitle>
-          <ProfileCardDescription>
-            Select your interface theme or press{" "}
-            <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground">
-              D
-            </kbd>{" "}
-            to toggle.
-          </ProfileCardDescription>
-        </div>
-      </ProfileCardHeader>
-
-      <ProfileCardContent>
-        <div className="grid grid-cols-3 gap-2.5">
-          {options.map((option) => {
-            const Icon = option.icon
-            const isSelected = (theme ?? "system") === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setTheme(option.value)}
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors",
-                  isSelected
-                    ? "border-foreground bg-muted/60 text-foreground"
-                    : "border-inner-border bg-transparent text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <Icon className="size-3.5" />
-                  <span className="text-xs font-medium">{option.label}</span>
-                </div>
-                {isSelected && <Check className="size-3.5 text-foreground" />}
-              </button>
-            )
-          })}
-        </div>
-      </ProfileCardContent>
     </ProfileCard>
   )
 }
