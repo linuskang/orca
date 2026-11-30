@@ -36,17 +36,21 @@ jobs:
               }).catch(() => {})
             }
             const existing = (pr.labels || []).map(l => l.name).filter(n => sizeLabels.includes(n))
-            if (existing.length) {
-              await github.rest.issues.removeLabels({
+            for (const name of existing) {
+              if (name !== label) {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  name,
+                }).catch(() => {})
+              }
+            }
+            if (!existing.includes(label)) {
+              await github.rest.issues.addLabels({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: pr.number,
-                labels: existing,
-              }).catch(() => {})
+                labels: [label],
+              })
             }
-            await github.rest.issues.addLabels({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: pr.number,
-              labels: [label],
-            })
