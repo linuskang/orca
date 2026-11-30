@@ -19,6 +19,12 @@ export const env = createEnv({
     PASSKEY_ORIGIN: z.url().optional(),
     RESEND_API_KEY: z.string(),
     RESEND_FROM_EMAIL: z.email(),
+    S3_REGION: z.string(),
+    S3_ENDPOINT: z.url(),
+    S3_PUBLIC_BUCKET: z.string(),
+    S3_PRIVATE_BUCKET: z.string(),
+    S3_ACCESS_KEY: z.string(),
+    S3_SECRET_KEY: z.string(),
   },
 
   /**

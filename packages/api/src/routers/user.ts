@@ -2,8 +2,9 @@ import { z } from "zod"
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc"
 
 export const userRouter = createTRPCRouter({
-  me: protectedProcedure.query(({ ctx }) => {
-    return ctx.session.user
+  me: protectedProcedure
+    .query(({ ctx }) => {
+      return ctx.session.user
   }),
   byId: publicProcedure
     .input(z.object({ id: z.string() }))
