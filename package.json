@@ -20,7 +20,7 @@
     "typescript": "^5"
   },
   "prettier": "@workspace/prettier",
-  "packageManager": "pnpm@11.25.0",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=20.9.0"
   }
