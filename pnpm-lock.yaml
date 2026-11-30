@@ -312,25 +312,6 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  packages/test-package:
-    dependencies:
-      resend:
-        specifier: ^6.41.0
-        version: 6.41.0(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
-    devDependencies:
-      '@workspace/eslint':
-        specifier: workspace:*
-        version: link:../../tooling/eslint
-      '@workspace/typescript':
-        specifier: workspace:*
-        version: link:../../tooling/typescript
-      eslint:
-        specifier: ^10
-        version: 10.14.0(jiti@2.7.0)(supports-color@7.2.0)
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
   packages/ui:
     dependencies:
       '@base-ui/react':
@@ -440,8 +421,8 @@ importers:
         specifier: ^8.1.0
         version: 8.1.0
       '@babel/eslint-parser':
-        specifier: ^8.0.7
-        version: 8.0.7(@babel/core@8.1.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))
+        specifier: ^8.1.2
+        version: 8.1.2(@babel/core@8.1.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))
       '@babel/preset-typescript':
         specifier: ^8.0.7
         version: 8.0.7(@babel/core@8.1.0)
@@ -511,8 +492,8 @@ packages:
     resolution: {integrity: sha512-3jqm7xh3kJCmIeOK8sk6/EvOWdSzvOqvjt0tJEDOHHmzWjcQSvIh2/tq1I9RA741tl0QZdMzPJWCulWE+Dy5ww==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/eslint-parser@8.0.7':
-    resolution: {integrity: sha512-ik5I+U64QuQQPohw0A1wVWPR+vTRYVfWBDLOLc1KwZQ2SKayQLD52DgoB3W/kmwc4MP1E37qh7nZuDD9xsKYcA==}
+  '@babel/eslint-parser@8.1.2':
+    resolution: {integrity: sha512-oyB1a5JmJz/Hrw7Qy6c47uAemiD3irqyVyPwGsdzdw7XpdCtKCkmEJqtHnqRSrxiptVJoccrAxU+iDMs9zgeIg==}
     engines: {node: ^22.18.0 || >=24.11.0}
     peerDependencies:
       '@babel/core': ^8.0.0
@@ -4240,15 +4221,6 @@ packages:
       '@react-email/render':
         optional: true
 
-  resend@6.41.0:
-    resolution: {integrity: sha512-9IjKh49JeICVsb3gd2YstwtBsfLHmWgmNh0uIRPJdT+qyGwyfbF/TiR8ce1w4ucPwh3iEeAUD29zjGr5tdJ0TQ==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      '@react-email/render': '*'
-    peerDependenciesMeta:
-      '@react-email/render':
-        optional: true
-
   restore-cursor@5.1.0:
     resolution: {integrity: sha512-oMA2dcrw6u0YfxJQXm342bFKX/E4sG9rbTzO9ptUcR/e8A33cHuvStiYOwH7fszkZlZ1z/ta9AAoPk2F4qIOHA==}
     engines: {node: '>=18'}
@@ -4771,7 +4743,7 @@ snapshots:
       obug: 3.0.0
       verkit: 0.5.0
 
-  '@babel/eslint-parser@8.0.7(@babel/core@8.1.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))':
+  '@babel/eslint-parser@8.1.2(@babel/core@8.1.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))':
     dependencies:
       '@babel/core': 8.1.0
       eslint: 10.14.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -8278,13 +8250,6 @@ snapshots:
   reselect@5.3.0: {}
 
   resend@6.39.0(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
-    dependencies:
-      postal-mime: 2.7.6
-      standardwebhooks: 1.1.1
-    optionalDependencies:
-      '@react-email/render': 2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-
-  resend@6.41.0(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       postal-mime: 2.7.6
       standardwebhooks: 1.1.1
