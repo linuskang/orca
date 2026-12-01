@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { KeyRound, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { KeyRound, Loader2, Plus } from "lucide-react"
 
 import { authClient, type Passkey } from "@/lib/auth-client"
 import { isPasskeyCancelledError } from "@/lib/security"
@@ -44,46 +44,30 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 })
 
 function formatPasskeyMetadata(passkey: Passkey) {
-  const deviceLabel = passkey.backedUp ? "Synced" : "Single device"
   const parsed = passkey.createdAt ? new Date(passkey.createdAt) : null
   if (!parsed || Number.isNaN(parsed.getTime())) {
-    return deviceLabel
+    return null
   }
-  return `${deviceLabel} · Added ${dateFormatter.format(parsed)}`
+  return `Added ${dateFormatter.format(parsed)}`
 }
 
 function PasskeyActions({
   passkey,
-  onRename,
   onDelete,
 }: {
   passkey: Passkey
-  onRename: (passkey: Passkey) => void
   onDelete: (passkey: Passkey) => void
 }) {
-  const label = passkey.name || "passkey"
   return (
-    <div className="flex shrink-0 items-center gap-1">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        aria-label={`Rename ${label}`}
-        onClick={() => onRename(passkey)}
-      >
-        <Pencil />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        className="text-muted-foreground hover:text-destructive"
-        aria-label={`Delete ${label}`}
-        onClick={() => onDelete(passkey)}
-      >
-        <Trash2 />
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="destructive"
+      size="sm"
+      className="shrink-0"
+      onClick={() => onDelete(passkey)}
+    >
+      Delete
+    </Button>
   )
 }
 
@@ -94,9 +78,6 @@ export function PasskeysSection({
 } = {}) {
   const { data: passkeys, isPending } = authClient.useListPasskeys()
   const [addOpen, setAddOpen] = React.useState(false)
-  const [editingPasskey, setEditingPasskey] = React.useState<Passkey | null>(
-    null
-  )
   const [deletingPasskey, setDeletingPasskey] = React.useState<Passkey | null>(
     null
   )
@@ -106,13 +87,6 @@ export function PasskeysSection({
   const dialogs = (
     <>
       <AddPasskeyDialog open={addOpen} onOpenChange={setAddOpen} />
-
-      <RenamePasskeyDialog
-        passkey={editingPasskey}
-        onOpenChange={(open) => {
-          if (!open) setEditingPasskey(null)
-        }}
-      />
 
       <DeletePasskeyDialog
         passkey={deletingPasskey}
@@ -136,8 +110,8 @@ export function PasskeysSection({
             <CardAction>
               <Button
                 type="button"
-                variant="secondary"
-                size="xs"
+                variant="default"
+                size="sm"
                 onClick={() => setAddOpen(true)}
               >
                 <Plus />
@@ -173,27 +147,23 @@ export function PasskeysSection({
 
                   <PasskeyActions
                     passkey={passkey}
-                    onRename={setEditingPasskey}
                     onDelete={setDeletingPasskey}
                   />
                 </div>
               ))}
             </CardContent>
           ) : (
-            <CardContent>
-              <div className="flex items-center gap-3">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                  <KeyRound className="size-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground">
-                    No passkeys configured
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Add a passkey to sign in faster without a password.
-                  </p>
-                </div>
+            <CardContent className="flex flex-col items-center justify-center py-8 text-center">
+              <div className="mb-2.5 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <KeyRound className="size-4" />
               </div>
+              <p className="text-xs font-medium text-foreground">
+                No passkeys configured
+              </p>
+              <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
+                Add a passkey to sign in faster using biometrics or a security
+                key.
+              </p>
             </CardContent>
           )}
         </Card>
@@ -249,7 +219,6 @@ export function PasskeysSection({
 
               <PasskeyActions
                 passkey={passkey}
-                onRename={setEditingPasskey}
                 onDelete={setDeletingPasskey}
               />
             </div>
@@ -346,103 +315,6 @@ function AddPasskeyDialog({
             <Button type="submit" size="sm" disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />}
               Continue
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function RenamePasskeyDialog({
-  passkey,
-  onOpenChange,
-}: {
-  passkey: Passkey | null
-  onOpenChange: (open: boolean) => void
-}) {
-  const [name, setName] = React.useState("")
-  const [submitting, setSubmitting] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
-
-  React.useEffect(() => {
-    if (passkey) {
-      setName(passkey.name ?? "")
-      setSubmitting(false)
-      setError(null)
-    }
-  }, [passkey])
-
-  const handleRename = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!passkey) return
-
-    const trimmed = name.trim()
-    if (!trimmed) return
-
-    setSubmitting(true)
-    setError(null)
-
-    const { error: updateError } = await authClient.passkey.updatePasskey({
-      id: passkey.id,
-      name: trimmed,
-    })
-
-    setSubmitting(false)
-
-    if (updateError) {
-      setError(updateError.message ?? "Failed to rename passkey")
-      return
-    }
-
-    toast.success("Passkey renamed")
-    onOpenChange(false)
-  }
-
-  return (
-    <Dialog open={Boolean(passkey)} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-sm">
-        <form onSubmit={handleRename} className="space-y-4">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">
-              Rename passkey
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Update the label used to identify this passkey.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="rename-passkey-input" className="text-xs">
-              Name
-            </Label>
-            <Input
-              id="rename-passkey-input"
-              autoFocus
-              maxLength={64}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-            {error && <p className="text-xs text-destructive">{error}</p>}
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={submitting || !name.trim()}
-            >
-              {submitting && <Loader2 className="animate-spin" />}
-              Save
             </Button>
           </DialogFooter>
         </form>

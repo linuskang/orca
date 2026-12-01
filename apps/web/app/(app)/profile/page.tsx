@@ -97,17 +97,19 @@ type SecurityFormData = {
   confirmPassword: string
 }
 
+type NotificationsFormData = {
+  emailNotifications: boolean
+}
+
 const SecurityForm = createForm<SecurityFormData>()
 const ProfileForm = createForm<ProfileFormData>()
+const NotificationsForm = createForm<NotificationsFormData>()
 
 function Profile() {
-  const { data: session, refetch } = authClient.useSession()
+  const { data: session } = authClient.useSession()
   const trpc = useTRPC()
 
   const uploadMutation = useMutation(trpc.cdn.upload.mutationOptions())
-  const updateImageMutation = useMutation(
-    trpc.user.updateImage.mutationOptions()
-  )
 
   const [avatarUrl, setAvatarUrl] = React.useState<string | undefined>(
     undefined
@@ -148,12 +150,11 @@ function Profile() {
         contentType: file.type,
       })
 
-      await updateImageMutation.mutateAsync({
-        imageUrl: publicUrl,
+      await authClient.updateUser({
+        image: publicUrl,
       })
 
       setAvatarUrl(publicUrl)
-      await refetch()
       toast.success("Avatar updated")
     } catch (error) {
       console.error(error)
@@ -191,6 +192,14 @@ function Profile() {
           <CardDescription>
             Manage your avatar, display name, and email.
           </CardDescription>
+
+          <CardAction>
+            <ProfileForm.Submit asChild>
+              <Button type="submit" variant="default" size="sm">
+                Save changes
+              </Button>
+            </ProfileForm.Submit>
+          </CardAction>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -252,14 +261,6 @@ function Profile() {
               </div>
             </ProfileForm.Item>
           </div>
-
-          <div className="flex justify-end">
-            <ProfileForm.Submit asChild>
-              <Button type="submit" variant="default" size="sm">
-                Save changes
-              </Button>
-            </ProfileForm.Submit>
-          </div>
         </CardContent>
       </Card>
     </ProfileForm>
@@ -295,72 +296,70 @@ function Password() {
           <CardDescription>
             Updating your password will sign out other active sessions.
           </CardDescription>
-        </CardHeader>
 
-        <CardContent className="space-y-4">
-          <div className="space-y-3">
-            <SecurityForm.Item name="currentPassword">
-              <div className="space-y-1.5">
-                <SecurityForm.Label className="text-xs font-medium text-foreground">
-                  Current Password
-                </SecurityForm.Label>
-                <SecurityForm.Field required>
-                  <Input type="password" autoComplete="current-password" />
-                </SecurityForm.Field>
-                <SecurityForm.Error className="text-xs text-destructive" />
-              </div>
-            </SecurityForm.Item>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <SecurityForm.Item name="newPassword">
-                <div className="space-y-1.5">
-                  <SecurityForm.Label className="text-xs font-medium text-foreground">
-                    New Password
-                  </SecurityForm.Label>
-                  <SecurityForm.Field
-                    required
-                    rules={{
-                      minLength: {
-                        value: 8,
-                        message: "New password must be at least 8 characters",
-                      },
-                      deps: ["confirmPassword"],
-                    }}
-                  >
-                    <Input type="password" autoComplete="new-password" />
-                  </SecurityForm.Field>
-                  <SecurityForm.Error className="text-xs text-destructive" />
-                </div>
-              </SecurityForm.Item>
-
-              <SecurityForm.Item name="confirmPassword">
-                <div className="space-y-1.5">
-                  <SecurityForm.Label className="text-xs font-medium text-foreground">
-                    Confirm Password
-                  </SecurityForm.Label>
-                  <SecurityForm.Field
-                    required
-                    rules={{
-                      validate: (value, formValues) =>
-                        value === formValues.newPassword ||
-                        "Passwords do not match",
-                    }}
-                  >
-                    <Input type="password" autoComplete="new-password" />
-                  </SecurityForm.Field>
-                  <SecurityForm.Error className="text-xs text-destructive" />
-                </div>
-              </SecurityForm.Item>
-            </div>
-          </div>
-
-          <div className="flex justify-end">
+          <CardAction>
             <SecurityForm.Submit asChild>
               <Button type="submit" variant="default" size="sm">
                 {isSubmitting && <Loader2 className="animate-spin" />}
                 Update password
               </Button>
             </SecurityForm.Submit>
+          </CardAction>
+        </CardHeader>
+
+        <CardContent className="space-y-3">
+          <SecurityForm.Item name="currentPassword">
+            <div className="space-y-1.5">
+              <SecurityForm.Label className="text-xs font-medium text-foreground">
+                Current Password
+              </SecurityForm.Label>
+              <SecurityForm.Field required>
+                <Input type="password" autoComplete="current-password" />
+              </SecurityForm.Field>
+              <SecurityForm.Error className="text-xs text-destructive" />
+            </div>
+          </SecurityForm.Item>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SecurityForm.Item name="newPassword">
+              <div className="space-y-1.5">
+                <SecurityForm.Label className="text-xs font-medium text-foreground">
+                  New Password
+                </SecurityForm.Label>
+                <SecurityForm.Field
+                  required
+                  rules={{
+                    minLength: {
+                      value: 8,
+                      message: "New password must be at least 8 characters",
+                    },
+                    deps: ["confirmPassword"],
+                  }}
+                >
+                  <Input type="password" autoComplete="new-password" />
+                </SecurityForm.Field>
+                <SecurityForm.Error className="text-xs text-destructive" />
+              </div>
+            </SecurityForm.Item>
+
+            <SecurityForm.Item name="confirmPassword">
+              <div className="space-y-1.5">
+                <SecurityForm.Label className="text-xs font-medium text-foreground">
+                  Confirm Password
+                </SecurityForm.Label>
+                <SecurityForm.Field
+                  required
+                  rules={{
+                    validate: (value, formValues) =>
+                      value === formValues.newPassword ||
+                      "Passwords do not match",
+                  }}
+                >
+                  <Input type="password" autoComplete="new-password" />
+                </SecurityForm.Field>
+                <SecurityForm.Error className="text-xs text-destructive" />
+              </div>
+            </SecurityForm.Item>
           </div>
         </CardContent>
       </Card>
@@ -518,68 +517,77 @@ function Sessions() {
 }
 
 function Notifications() {
-  const [prefs, setPrefs] = React.useState({
-    security: true,
-    deployments: true,
-    invitations: true,
-    updates: false,
+  const { data: session } = authClient.useSession()
+
+  const form = useForm<NotificationsFormData>({
+    values: {
+      emailNotifications: session?.user.emailNotifications ?? true,
+    },
   })
 
-  const items = [
-    {
-      key: "security" as const,
-      title: "Security alerts",
-      description: "New sign-ins, password changes, and account activity.",
-    },
-    {
-      key: "deployments" as const,
-      title: "Deployment status",
-      description: "Notifications when builds succeed or fail.",
-    },
-    {
-      key: "invitations" as const,
-      title: "Team invitations",
-      description: "When someone invites you to join a team.",
-    },
-    {
-      key: "updates" as const,
-      title: "Product updates",
-      description: "Occasional release notes and changelog highlights.",
-    },
-  ]
+  if (!session) return null
+
+  const { isSubmitting } = form.formState
+
+  const handleSubmit = async (data: NotificationsFormData) => {
+    const { error } = await authClient.updateUser({
+      emailNotifications: data.emailNotifications,
+    })
+
+    if (!error) {
+      toast.success("Notification preferences updated.")
+    } else {
+      toast.error(
+        error.message ?? "There was an error whilst updating your preferences."
+      )
+    }
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Notifications</CardTitle>
-        <CardDescription>
-          Choose which account notifications you receive.
-        </CardDescription>
-      </CardHeader>
+    <NotificationsForm form={form} onSubmit={handleSubmit}>
+      <Card>
+        <CardHeader>
+          <CardTitle>Notifications</CardTitle>
+          <CardDescription>
+            Choose which account notifications you receive.
+          </CardDescription>
 
-      <CardContent className="divide-y divide-inner-border p-0">
-        {items.map((item) => (
-          <div
-            key={item.key}
-            className="flex items-center justify-between gap-4 px-4 py-3"
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-foreground">
-                {item.title}
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                {item.description}
-              </p>
+          <CardAction>
+            <NotificationsForm.Submit asChild>
+              <Button type="submit" variant="default" size="sm">
+                {isSubmitting && <Loader2 className="animate-spin" />}
+                Save changes
+              </Button>
+            </NotificationsForm.Submit>
+          </CardAction>
+        </CardHeader>
+
+        <CardContent>
+          <NotificationsForm.Item name="emailNotifications">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <NotificationsForm.Label className="text-xs font-medium text-foreground">
+                  Email Notifications
+                </NotificationsForm.Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Receive emails about security alerts, password changes, and
+                  account activity.
+                </p>
+              </div>
+
+              <NotificationsForm.Field>
+                {({ field, fieldId }) => (
+                  <Switch
+                    id={fieldId}
+                    checked={Boolean(field.value)}
+                    onCheckedChange={(checked) => field.onChange(checked)}
+                  />
+                )}
+              </NotificationsForm.Field>
             </div>
-            <Switch
-              checked={prefs[item.key]}
-              onCheckedChange={(checked) =>
-                setPrefs((prev) => ({ ...prev, [item.key]: checked }))
-              }
-            />
-          </div>
-        ))}
-      </CardContent>
-    </Card>
+          </NotificationsForm.Item>
+        </CardContent>
+      </Card>
+    </NotificationsForm>
   )
 }

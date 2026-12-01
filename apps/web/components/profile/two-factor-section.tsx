@@ -3,7 +3,7 @@
 import * as React from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
-import { Check, Copy, Loader2, Shield } from "lucide-react"
+import { Check, Copy, Loader2, LockKeyhole } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
 import { parseTotpSecret } from "@/lib/security"
@@ -54,16 +54,16 @@ export function TwoFactorSection({
         <>
           <Button
             type="button"
-            variant={variant === "card" ? "secondary" : "outline"}
-            size="xs"
+            variant="secondary"
+            size="sm"
             onClick={() => setRegenerateOpen(true)}
           >
-            Backup codes
+            Regenerate Backup codes
           </Button>
           <Button
             type="button"
-            variant="ghost"
-            size="xs"
+            variant="destructive"
+            size="sm"
             className="text-destructive hover:text-destructive"
             onClick={() => setDisableOpen(true)}
           >
@@ -73,8 +73,7 @@ export function TwoFactorSection({
       ) : (
         <Button
           type="button"
-          variant={variant === "card" ? "secondary" : "outline"}
-          size="xs"
+          size="sm"
           onClick={() => setEnableOpen(true)}
         >
           Set up
@@ -92,42 +91,45 @@ export function TwoFactorSection({
             <CardDescription>
               Add an extra layer of security when signing in with a password.
             </CardDescription>
-            {isEnabled && (
-              <CardAction>
-                <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                  Enabled
-                </Badge>
-              </CardAction>
-            )}
+            <CardAction>
+              {!isEnabled && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setEnableOpen(true)}
+                >
+                  Set up
+                </Button>
+              )}
+            </CardAction>
           </CardHeader>
 
-          <CardContent>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                  <Shield className="size-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground">
-                    Authenticator app
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {isEnabled
-                      ? "Authenticator app and backup codes are active."
-                      : "Require a verification code when signing in with a password."}
-                  </p>
-                </div>
+          {isEnabled ? (
+            <CardContent>
+              <div className="flex items-center justify-end gap-4">
+                {actions}
               </div>
-
-              {actions}
-            </div>
-          </CardContent>
+            </CardContent>
+          ) : (
+            <CardContent className="flex flex-col items-center justify-center py-8 text-center">
+              <div className="mb-2.5 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <LockKeyhole className="size-4" />
+              </div>
+              <p className="text-xs font-medium text-foreground">
+                Two-factor authentication is not enabled
+              </p>
+              <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
+                Add an authenticator app to require a verification code when
+                signing in with a password.
+              </p>
+            </CardContent>
+          )}
         </Card>
       ) : (
         <div className="flex items-center justify-between gap-4 rounded-lg border border-sidebar-border px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-              <Shield className="size-3.5" />
+              <LockKeyhole className="size-3.5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-medium text-foreground">
@@ -363,7 +365,7 @@ function EnableTwoFactorDialog({
                   ) : (
                     <>
                       <Copy className="size-3" />
-                      Manual entry
+                      Manual Setup
                     </>
                   )}
                 </button>

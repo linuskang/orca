@@ -8,22 +8,23 @@ datasource db {
 }
 
 model User {
-  id               String      @id
-  name             String
-  email            String      @unique
-  emailVerified    Boolean
-  image            String?
-  createdAt        DateTime    @db.Timestamptz(3)
-  updatedAt        DateTime    @db.Timestamptz(3)
-  sessions         Session[]
-  accounts         Account[]
-  twoFactors       TwoFactor[]
-  passkeys         Passkey[]
-  role             String?
-  banned           Boolean?
-  banReason        String?
-  banExpires       DateTime?   @db.Timestamptz(3)
-  twoFactorEnabled Boolean?    @default(false)
+  id                 String      @id
+  name               String
+  email              String      @unique
+  emailVerified      Boolean
+  image              String?
+  createdAt          DateTime    @db.Timestamptz(3)
+  updatedAt          DateTime    @db.Timestamptz(3)
+  sessions           Session[]
+  accounts           Account[]
+  twoFactors         TwoFactor[]
+  passkeys           Passkey[]
+  role               String?
+  banned             Boolean?
+  banReason          String?
+  banExpires         DateTime?   @db.Timestamptz(3)
+  twoFactorEnabled   Boolean?    @default(false)
+  emailNotifications Boolean     @default(true)
 
   @@map("user")
 }
