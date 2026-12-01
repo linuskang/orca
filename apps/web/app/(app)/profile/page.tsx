@@ -105,9 +105,13 @@ function Profile() {
   const trpc = useTRPC()
 
   const uploadMutation = useMutation(trpc.cdn.upload.mutationOptions())
-  const updateImageMutation = useMutation(trpc.user.updateImage.mutationOptions())
+  const updateImageMutation = useMutation(
+    trpc.user.updateImage.mutationOptions()
+  )
 
-  const [avatarUrl, setAvatarUrl] = React.useState<string | undefined>(undefined)
+  const [avatarUrl, setAvatarUrl] = React.useState<string | undefined>(
+    undefined
+  )
   const [pending, setPending] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
@@ -162,7 +166,7 @@ function Profile() {
 
   const handleSubmit = async (d: ProfileFormData) => {
     const { error } = await authClient.updateUser({
-      name: d.name
+      name: d.name,
     })
 
     if (!error) {

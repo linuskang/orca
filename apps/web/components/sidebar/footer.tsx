@@ -120,7 +120,10 @@ export function SidebarFooter({
             <DropdownMenuSeparator />
 
             <DropdownMenuGroup>
-              <DropdownMenuItem className="text-xs" render={<Link href="/profile" />}>
+              <DropdownMenuItem
+                className="text-xs"
+                render={<Link href="/profile" />}
+              >
                 <CircleUser className="text-muted-foreground" />
                 Profile
               </DropdownMenuItem>
@@ -168,7 +171,10 @@ export function SidebarFooter({
                 <ExternalLink className="text-muted-foreground" />
                 GitHub
               </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" render={<Link href="/docs" />}>
+              <DropdownMenuItem
+                className="text-xs"
+                render={<Link href="/docs" />}
+              >
                 <BookOpen className="text-muted-foreground" />
                 Documentation
               </DropdownMenuItem>

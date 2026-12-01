@@ -33,7 +33,7 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "pointer-events-none block bg-white dark:bg-white shadow-xs transition-transform duration-150 ease-out data-unchecked:translate-x-0",
+          "pointer-events-none block bg-white shadow-xs transition-transform duration-150 ease-out dark:bg-white data-unchecked:translate-x-0",
           // default & sm: 12x12 thumb, translates 8px
           "group-data-[size=default]/switch:size-3 group-data-[size=default]/switch:rounded-[2.5px] group-data-[size=default]/switch:data-checked:translate-x-2",
           "group-data-[size=sm]/switch:size-3 group-data-[size=sm]/switch:rounded-[2.5px] group-data-[size=sm]/switch:data-checked:translate-x-2",

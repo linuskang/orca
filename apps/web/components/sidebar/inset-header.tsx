@@ -42,7 +42,10 @@ export function InsetHeader({
 
     const rafId = requestAnimationFrame(() => checkScroll())
 
-    window.addEventListener("scroll", checkScroll, { passive: true, capture: true })
+    window.addEventListener("scroll", checkScroll, {
+      passive: true,
+      capture: true,
+    })
     window.addEventListener("resize", checkScroll, { passive: true })
 
     let resizeObserver: ResizeObserver | null = null
@@ -58,7 +61,9 @@ export function InsetHeader({
 
     return () => {
       cancelAnimationFrame(rafId)
-      window.removeEventListener("scroll", checkScroll, { capture: true } as EventListenerOptions)
+      window.removeEventListener("scroll", checkScroll, {
+        capture: true,
+      } as EventListenerOptions)
       window.removeEventListener("resize", checkScroll)
       resizeObserver?.disconnect()
     }
@@ -70,7 +75,7 @@ export function InsetHeader({
       className={cn(
         "sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 px-4 transition-[background-color,border-color,backdrop-filter] duration-200 md:peer-data-[variant=inset]:rounded-t-xl",
         isScrolled
-          ? "border-b border-border dark:border-sidebar-border bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/60"
+          ? "border-b border-border bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/60 dark:border-sidebar-border"
           : "border-b border-transparent bg-transparent",
         className
       )}

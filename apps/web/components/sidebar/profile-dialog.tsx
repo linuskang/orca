@@ -3,14 +3,7 @@
 import * as React from "react"
 import { useTheme } from "next-themes"
 import { toast } from "sonner"
-import {
-  Check,
-  Laptop,
-  Loader2,
-  Monitor,
-  Moon,
-  Sun,
-} from "lucide-react"
+import { Check, Laptop, Loader2, Monitor, Moon, Sun } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
 import { PasskeysSection } from "@/components/profile/passkeys-section"
@@ -329,11 +322,7 @@ function SecuritySection() {
 
         <div className="flex justify-end">
           <SecurityForm.Submit asChild pending={saving}>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={saving || !canSubmit}
-            >
+            <Button type="submit" size="sm" disabled={saving || !canSubmit}>
               {saving && <Loader2 className="animate-spin" />}
               Update password
             </Button>
