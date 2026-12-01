@@ -136,7 +136,7 @@ export function PasskeysSection({
             <CardAction>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="xs"
                 onClick={() => setAddOpen(true)}
               >

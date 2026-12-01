@@ -2,9 +2,8 @@ import { z } from "zod"
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc"
 
 export const userRouter = createTRPCRouter({
-  me: protectedProcedure
-    .query(({ ctx }) => {
-      return ctx.session.user
+  me: protectedProcedure.query(({ ctx }) => {
+    return ctx.session.user
   }),
   byId: publicProcedure
     .input(z.object({ id: z.string() }))
@@ -17,6 +16,20 @@ export const userRouter = createTRPCRouter({
       return ctx.prisma.user.update({
         where: { id: ctx.session.user.id },
         data: { name: input.name },
+      })
+    }),
+  updateImage: protectedProcedure
+    .input(
+      z.object({
+        imageUrl: z.url(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      return ctx.prisma.user.update({
+        where: { id: ctx.session.user.id },
+        data: {
+          image: input.imageUrl,
+        },
       })
     }),
 })

@@ -2,11 +2,19 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
+import { useMutation } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Laptop, Loader2 } from "lucide-react"
-import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client"
+import {
+  fileToBase64,
+  initial,
+  isAllowedAvatarType,
+  MAX_AVATAR_BYTES,
+  parseUserAgent,
+} from "@/lib/client-utils"
+import { useTRPC } from "@/trpc/client"
 import { PasskeysSection } from "@/components/profile/passkeys-section"
 import { TwoFactorSection } from "@/components/profile/two-factor-section"
 import { PageBreadcrumb } from "@/components/sidebar/breadcrumb"
@@ -30,8 +38,6 @@ import { Input } from "@workspace/ui/components/input"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Switch } from "@workspace/ui/components/switch"
 
-import { initial } from "@/lib/client-utils"
-
 type SessionRecord = {
   id: string
   token: string
@@ -39,36 +45,6 @@ type SessionRecord = {
   ipAddress?: string | null
   createdAt: Date | string
   updatedAt: Date | string
-}
-
-function getInitial(name: string, email: string) {
-  const source = name.trim() || email.trim()
-  return source ? source[0]!.toUpperCase() : "?"
-}
-
-function parseUserAgent(ua?: string | null) {
-  if (!ua) return "Unknown device"
-  const browser = ua.includes("Edg")
-    ? "Edge"
-    : ua.includes("Chrome")
-      ? "Chrome"
-      : ua.includes("Firefox")
-        ? "Firefox"
-        : ua.includes("Safari")
-          ? "Safari"
-          : "Browser"
-  const os = ua.includes("Windows")
-    ? "Windows"
-    : ua.includes("Mac OS")
-      ? "macOS"
-      : ua.includes("Linux")
-        ? "Linux"
-        : ua.includes("Android")
-          ? "Android"
-          : ua.includes("iPhone") || ua.includes("iPad")
-            ? "iOS"
-            : "Unknown OS"
-  return `${browser} on ${os}`
 }
 
 export default function ProfilePage() {
@@ -100,12 +76,12 @@ export default function ProfilePage() {
       <PageBreadcrumb items={[{ label: "Profile", href: "/profile" }]} />
 
       <div className="space-y-6">
-        <ProfileSection />
-        <PasswordSection />
+        <Profile />
+        <Password />
         <TwoFactorSection variant="card" />
         <PasskeysSection variant="card" />
-        <SessionsSection />
-        <NotificationsSection />
+        <Sessions />
+        <Notifications />
       </div>
     </div>
   )
@@ -113,7 +89,6 @@ export default function ProfilePage() {
 
 type ProfileFormData = {
   name: string
-  email: string
 }
 
 type SecurityFormData = {
@@ -122,97 +97,144 @@ type SecurityFormData = {
   confirmPassword: string
 }
 
-const ProfileForm = createForm<ProfileFormData>()
 const SecurityForm = createForm<SecurityFormData>()
+const ProfileForm = createForm<ProfileFormData>()
 
 function Profile() {
-  const { data: session } = authClient.useSession()
-  if (!session) return null;
+  const { data: session, refetch } = authClient.useSession()
+  const trpc = useTRPC()
 
-  const [pending, setPending] = useState(false)
+  const uploadMutation = useMutation(trpc.cdn.upload.mutationOptions())
+  const updateImageMutation = useMutation(trpc.user.updateImage.mutationOptions())
 
-  const form = useForm<ProfileFormData>()
+  const [avatarUrl, setAvatarUrl] = React.useState<string | undefined>(undefined)
+  const [pending, setPending] = React.useState(false)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
 
+  if (!session) return null
 
-}
+  const displayAvatar = avatarUrl ?? session.user.image ?? undefined
 
-function ProfileSection() {
-  const { data: session } = authClient.useSession()
-  const user = session?.user
+  const uploadProfileImage = () => {
+    fileInputRef.current?.click()
+  }
 
-  const [saving, setSaving] = React.useState(false)
+  const handleAvatarChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0]
+    if (!file) return
 
-  const form = useForm<ProfileFormData>({
-    values: {
-      name: user?.name ?? "",
-      email: user?.email ?? "",
-    },
-  })
+    try {
+      if (!isAllowedAvatarType(file.type)) {
+        toast.error("Unsupported image format. Please use JPG, PNG, or WebP.")
+        return
+      }
 
-  if (!user) return null
+      if (file.size > MAX_AVATAR_BYTES) {
+        toast.error("Image must be smaller than 5 MB.")
+        return
+      }
 
-  const initial = getInitial(user.name, user.email)
-  const watchedName = form.watch("name")
-  const isDirty =
-    watchedName !== undefined &&
-    watchedName.trim() !== "" &&
-    watchedName.trim() !== user.name
+      setPending(true)
 
-  const handleSave = async (data: ProfileFormData) => {
-    const trimmed = data.name.trim()
-    if (!trimmed || trimmed === user.name) return
+      const image = await fileToBase64(file)
+      const { publicUrl } = await uploadMutation.mutateAsync({
+        image,
+        contentType: file.type,
+      })
 
-    setSaving(true)
-    const { error } = await authClient.updateUser({
-      name: trimmed,
-    })
-    setSaving(false)
+      await updateImageMutation.mutateAsync({
+        imageUrl: publicUrl,
+      })
 
-    if (error) {
-      toast.error(error.message ?? "Failed to update profile")
-      return
+      setAvatarUrl(publicUrl)
+      await refetch()
+      toast.success("Avatar updated")
+    } catch (error) {
+      console.error(error)
+      toast.error("There was an error. Check console for more details.")
+    } finally {
+      setPending(false)
+      event.target.value = ""
     }
+  }
 
-    toast.success("Profile updated")
+  const handleSubmit = async (d: ProfileFormData) => {
+    const { error } = await authClient.updateUser({
+      name: d.name
+    })
+
+    if (!error) {
+      toast.success("Profile updated successfully.")
+    } else {
+      toast.error("There was an error whilst updating your profile.")
+    }
   }
 
   return (
-    <ProfileForm form={form} onSubmit={handleSave}>
+    <ProfileForm
+      onSubmit={handleSubmit}
+      formOptions={{
+        values: {
+          name: session.user.name ?? "",
+        },
+      }}
+    >
       <Card>
         <CardHeader>
-          <CardTitle render={<ProfileForm.Title />}>Profile Details</CardTitle>
-          <CardDescription render={<ProfileForm.Description />}>
+          <CardTitle>Profile Details</CardTitle>
+          <CardDescription>
             Manage your avatar, display name, and email.
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <span className="text-xs font-medium text-foreground">Avatar</span>
+          <div>
+            <span className="text-xs text-foreground">Avatar</span>
 
-            <div className="flex items-center gap-3">
-              <Avatar className="size-12 shrink-0">
-                <AvatarImage src={user.image ?? undefined} alt={user.name} />
-                <AvatarFallback className="text-sm">{initial}</AvatarFallback>
+            <div className="flex items-center gap-2">
+              <Avatar className="size-10">
+                <AvatarImage src={displayAvatar} alt={session.user.name} />
+                <AvatarFallback className="text-sm">
+                  {initial(session.user.name, session.user.email)}
+                </AvatarFallback>
               </Avatar>
 
               <div className="space-y-1">
-                <Button variant="outline" size="sm" className="w-fit" disabled>
-                  Upload
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleAvatarChange}
+                />
+
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="secondary"
+                  onClick={uploadProfileImage}
+                  disabled={pending}
+                >
+                  {pending && <Loader2 className="animate-spin" />}
+                  {pending ? "Uploading..." : "Upload"}
                 </Button>
+
                 <p className="text-xs text-muted-foreground">
-                  JPG, PNG, or WebP are supported. Picture will be shown in the user menus, and team member lists.
+                  Only JPG, PNG, and WebP are supported.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div>
             <ProfileForm.Item name="name">
               <div className="space-y-1.5">
                 <ProfileForm.Label className="text-xs font-medium text-foreground">
-                  Display name
+                  Display Name
                 </ProfileForm.Label>
+
                 <ProfileForm.Field
                   required
                   rules={{
@@ -225,28 +247,11 @@ function ProfileSection() {
                 <ProfileForm.Error className="text-xs text-destructive" />
               </div>
             </ProfileForm.Item>
-
-            <ProfileForm.Item name="email">
-              <div className="space-y-1.5">
-                <ProfileForm.Label
-                  htmlFor="email"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Email address
-                </ProfileForm.Label>
-                <Input id="email" value={user.email} disabled />
-              </div>
-            </ProfileForm.Item>
           </div>
 
           <div className="flex justify-end">
-            <ProfileForm.Submit asChild pending={saving}>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={!isDirty || saving}
-              >
-                {saving && <Loader2 className="animate-spin" />}
+            <ProfileForm.Submit asChild>
+              <Button type="submit" variant="default" size="sm">
                 Save changes
               </Button>
             </ProfileForm.Submit>
@@ -257,48 +262,33 @@ function ProfileSection() {
   )
 }
 
-function PasswordSection() {
-  const [saving, setSaving] = React.useState(false)
+function Password() {
+  const form = useForm<SecurityFormData>()
 
-  const form = useForm<SecurityFormData>({
-    defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-  })
+  const { isSubmitting } = form.formState
 
-  const [currentPassword, newPassword, confirmPassword] = form.watch([
-    "currentPassword",
-    "newPassword",
-    "confirmPassword",
-  ])
-  const canSubmit = Boolean(currentPassword && newPassword && confirmPassword)
-
-  const handlePasswordChange = async (data: SecurityFormData) => {
-    setSaving(true)
+  const handleSubmit = async (data: SecurityFormData) => {
     const { error } = await authClient.changePassword({
       currentPassword: data.currentPassword,
       newPassword: data.newPassword,
       revokeOtherSessions: true,
     })
-    setSaving(false)
 
-    if (error) {
-      toast.error(error.message ?? "Failed to change password")
-      return
+    if (!error) {
+      toast.success("Password updated successfully.")
+    } else {
+      toast.error(error.message)
     }
 
     form.reset()
-    toast.success("Password updated")
   }
 
   return (
-    <SecurityForm form={form} onSubmit={handlePasswordChange}>
+    <SecurityForm form={form} onSubmit={handleSubmit}>
       <Card>
         <CardHeader>
-          <CardTitle render={<SecurityForm.Title />}>Password</CardTitle>
-          <CardDescription render={<SecurityForm.Description />}>
+          <CardTitle>Password</CardTitle>
+          <CardDescription>
             Updating your password will sign out other active sessions.
           </CardDescription>
         </CardHeader>
@@ -308,7 +298,7 @@ function PasswordSection() {
             <SecurityForm.Item name="currentPassword">
               <div className="space-y-1.5">
                 <SecurityForm.Label className="text-xs font-medium text-foreground">
-                  Current password
+                  Current Password
                 </SecurityForm.Label>
                 <SecurityForm.Field required>
                   <Input type="password" autoComplete="current-password" />
@@ -321,7 +311,7 @@ function PasswordSection() {
               <SecurityForm.Item name="newPassword">
                 <div className="space-y-1.5">
                   <SecurityForm.Label className="text-xs font-medium text-foreground">
-                    New password
+                    New Password
                   </SecurityForm.Label>
                   <SecurityForm.Field
                     required
@@ -342,7 +332,7 @@ function PasswordSection() {
               <SecurityForm.Item name="confirmPassword">
                 <div className="space-y-1.5">
                   <SecurityForm.Label className="text-xs font-medium text-foreground">
-                    Confirm password
+                    Confirm Password
                   </SecurityForm.Label>
                   <SecurityForm.Field
                     required
@@ -361,14 +351,9 @@ function PasswordSection() {
           </div>
 
           <div className="flex justify-end">
-            <SecurityForm.Submit asChild pending={saving}>
-              <Button
-                type="submit"
-                variant="outline"
-                size="sm"
-                disabled={saving || !canSubmit}
-              >
-                {saving && <Loader2 className="animate-spin" />}
+            <SecurityForm.Submit asChild>
+              <Button type="submit" variant="default" size="sm">
+                {isSubmitting && <Loader2 className="animate-spin" />}
                 Update password
               </Button>
             </SecurityForm.Submit>
@@ -379,27 +364,33 @@ function PasswordSection() {
   )
 }
 
-function SessionsSection() {
+function Sessions() {
   const { data: currentSession } = authClient.useSession()
   const [sessions, setSessions] = React.useState<SessionRecord[]>([])
   const [loading, setLoading] = React.useState(true)
   const [revokingToken, setRevokingToken] = React.useState<string | null>(null)
   const [revokingAll, setRevokingAll] = React.useState(false)
 
-  const loadSessions = React.useCallback(async () => {
-    setLoading(true)
-    const { data, error } = await authClient.listSessions()
-    setLoading(false)
-    if (error) {
-      toast.error(error.message ?? "Failed to load sessions")
-      return
-    }
-    setSessions((data as SessionRecord[]) ?? [])
-  }, [])
-
   React.useEffect(() => {
-    void loadSessions()
-  }, [loadSessions])
+    let active = true
+
+    const fetchSessions = async () => {
+      const { data, error } = await authClient.listSessions()
+      if (!active) return
+      setLoading(false)
+      if (error) {
+        toast.error(error.message ?? "Failed to load sessions")
+        return
+      }
+      setSessions((data as SessionRecord[]) ?? [])
+    }
+
+    void fetchSessions()
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const currentToken = currentSession?.session?.token
   const otherSessionsCount = sessions.filter(
@@ -441,7 +432,8 @@ function SessionsSection() {
         {otherSessionsCount > 0 && (
           <CardAction>
             <Button
-              variant="outline"
+              type="button"
+              variant="secondary"
               size="xs"
               disabled={revokingAll}
               onClick={handleRevokeOthers}
@@ -493,6 +485,7 @@ function SessionsSection() {
 
                 {!isCurrent && (
                   <Button
+                    type="button"
                     variant="ghost"
                     size="xs"
                     disabled={revokingToken === item.token}
@@ -520,7 +513,7 @@ function SessionsSection() {
   )
 }
 
-function NotificationsSection() {
+function Notifications() {
   const [prefs, setPrefs] = React.useState({
     security: true,
     deployments: true,

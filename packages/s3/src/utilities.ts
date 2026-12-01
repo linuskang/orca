@@ -1,30 +1,29 @@
 import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3"
-import { getSignedUrl} from "@aws-sdk/s3-request-presigner";
 
-import { cdn } from "./client";
-import { env } from "@workspace/env";
+import { cdn } from "./client"
+import { env } from "@workspace/env"
 
-export async function createUploadUrl({
-  bucket, key, contentType,
-                                      }: {
+export async function uploadObject({
+  bucket,
+  key,
+  body,
+  contentType,
+}: {
   bucket: "public" | "private"
   key: string
+  body: Buffer
   contentType: string
 }) {
-  const c = new PutObjectCommand({
-    Bucket:
-      bucket === "public"
-        ? env.S3_PUBLIC_BUCKET
-        : env.S3_PRIVATE_BUCKET,
-    Key: key,
-    ContentType: contentType
-  })
-
-  return getSignedUrl(cdn, c, {
-    expiresIn: 60
-  })
+  return cdn.send(
+    new PutObjectCommand({
+      Bucket:
+        bucket === "public" ? env.S3_PUBLIC_BUCKET : env.S3_PRIVATE_BUCKET,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    })
+  )
 }
-
 export async function deleteObject({ bucket, key }: { bucket: "public" | "private"; key: string; }) {
   return cdn.send(
     new DeleteObjectCommand({

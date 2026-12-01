@@ -54,7 +54,7 @@ export function TwoFactorSection({
         <>
           <Button
             type="button"
-            variant="outline"
+            variant={variant === "card" ? "secondary" : "outline"}
             size="xs"
             onClick={() => setRegenerateOpen(true)}
           >
@@ -73,7 +73,7 @@ export function TwoFactorSection({
       ) : (
         <Button
           type="button"
-          variant="outline"
+          variant={variant === "card" ? "secondary" : "outline"}
           size="xs"
           onClick={() => setEnableOpen(true)}
         >
