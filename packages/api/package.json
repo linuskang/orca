@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/s3-request-presigner": "^3.1181.0",
+    "@aws-sdk/s3-request-presigner": "^3.1182.0",
     "@trpc/server": "^11.31.3",
     "@workspace/auth": "workspace:*",
     "@workspace/db": "workspace:*",
