@@ -29,19 +29,19 @@ export function BackupCodesGrid({
     try {
       await navigator.clipboard.writeText(codes.join("\n"))
       setCopied(true)
-      toast.success("Backup codes copied")
+      toast.success("Backup codes copied.")
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)
       }
       timeoutRef.current = setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast.error("Failed to copy backup codes")
+      toast.error("Failed to copy backup codes.")
     }
   }
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-sidebar-border bg-card/40 p-3">
+      <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-border bg-muted/40 p-3">
         {codes.map((code) => (
           <code
             key={code}
@@ -56,7 +56,7 @@ export function BackupCodesGrid({
         <Button
           type="button"
           variant="outline"
-          size="xs"
+          size="sm"
           className="flex-1"
           onClick={handleCopy}
         >
@@ -66,7 +66,7 @@ export function BackupCodesGrid({
         <Button
           type="button"
           variant="outline"
-          size="xs"
+          size="sm"
           className="flex-1"
           onClick={() => downloadBackupCodes(codes, email)}
         >

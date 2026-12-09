@@ -25,8 +25,74 @@ model User {
   banExpires         DateTime?   @db.Timestamptz(3)
   twoFactorEnabled   Boolean?    @default(false)
   emailNotifications Boolean     @default(true)
+  ownedTeams      Team[]       @relation("TeamOwner")
+  teamMemberships TeamMember[]
 
   @@map("user")
+}
+
+model Team {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  image String?
+
+  ownerId     String
+  owner       User     @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  members     TeamMember[]
+  roles       TeamRole[]
+
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([ownerId])
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+
+  teamId    String
+  userId    String
+  roleId    String
+
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      TeamRole @relation(fields: [roleId, teamId], references: [id, teamId], onDelete: Restrict)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@index([roleId, teamId])
+}
+
+model TeamRole {
+  id          String   @id @default(cuid())
+
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+
+  members     TeamMember[]
+  permissions TeamRolePermission[]
+
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([id, teamId])
+  @@unique([teamId, name])
+}
+
+model TeamRolePermission {
+  roleId     String
+  permission String
+
+  role       TeamRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permission])
 }
 
 model Session {

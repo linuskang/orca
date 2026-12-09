@@ -23,3 +23,4 @@ minimumReleaseAgeExclude:
   - better-auth@1.7.22
   - '@aws-sdk/client-s3@3.1181.0'
   - '@aws-sdk/s3-request-presigner@3.1181.0'
+  - forms-sdk@0.0.2

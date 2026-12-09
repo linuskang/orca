@@ -8,6 +8,7 @@ import { Check, Copy, Loader2, LockKeyhole } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { parseTotpSecret } from "@/lib/security"
 import { BackupCodesGrid } from "@/components/profile/backup-codes-grid"
+import { Button } from "@workspace/ui/components/button"
 import {
   Card,
   CardAction,
@@ -16,8 +17,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -36,116 +35,89 @@ import {
 import { Label } from "@workspace/ui/components/label"
 
 export function TwoFactorSection({
-  variant = "default",
+  enabled,
+  email,
 }: {
-  variant?: "default" | "card"
-} = {}) {
-  const { data: session } = authClient.useSession()
-  const isEnabled = Boolean(session?.user?.twoFactorEnabled)
-  const email = session?.user?.email
-
+  enabled: boolean
+  email?: string
+}) {
   const [enableOpen, setEnableOpen] = React.useState(false)
   const [regenerateOpen, setRegenerateOpen] = React.useState(false)
   const [disableOpen, setDisableOpen] = React.useState(false)
 
-  const actions = (
-    <div className="flex shrink-0 items-center gap-1.5">
-      {isEnabled ? (
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => setRegenerateOpen(true)}
-          >
-            Regenerate Backup codes
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setDisableOpen(true)}
-          >
-            Disable
-          </Button>
-        </>
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => setEnableOpen(true)}
-        >
-          Set up
-        </Button>
-      )}
-    </div>
-  )
-
   return (
     <>
-      {variant === "card" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Two-Factor Authentication</CardTitle>
-            <CardDescription>
-              Add an extra layer of security when signing in with a password.
-            </CardDescription>
+      <Card>
+        <CardHeader>
+          <CardTitle>Two-Factor Authentication</CardTitle>
+          <CardDescription>
+            Add an extra layer of security when signing in with a password.
+          </CardDescription>
+          {!enabled && (
             <CardAction>
-              {!isEnabled && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setEnableOpen(true)}
+              >
+                Set up
+              </Button>
+            </CardAction>
+          )}
+        </CardHeader>
+
+        {enabled ? (
+          <CardContent>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                  <LockKeyhole className="size-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground">
+                    Authenticator app
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Authenticator app and backup codes are active.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
                 <Button
                   type="button"
+                  variant="secondary"
                   size="sm"
-                  onClick={() => setEnableOpen(true)}
+                  onClick={() => setRegenerateOpen(true)}
                 >
-                  Set up
+                  Regenerate backup codes
                 </Button>
-              )}
-            </CardAction>
-          </CardHeader>
-
-          {isEnabled ? (
-            <CardContent>
-              <div className="flex items-center justify-end gap-4">
-                {actions}
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setDisableOpen(true)}
+                >
+                  Disable
+                </Button>
               </div>
-            </CardContent>
-          ) : (
-            <CardContent className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="mb-2.5 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <LockKeyhole className="size-4" />
-              </div>
-              <p className="text-xs font-medium text-foreground">
-                Two-factor authentication is not enabled
-              </p>
-              <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
-                Add an authenticator app to require a verification code when
-                signing in with a password.
-              </p>
-            </CardContent>
-          )}
-        </Card>
-      ) : (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-sidebar-border px-3.5 py-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-              <LockKeyhole className="size-3.5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-foreground">
-                Two-factor authentication
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                {isEnabled
-                  ? "Authenticator app and backup codes are active."
-                  : "Require a verification code when signing in with a password."}
-              </p>
+          </CardContent>
+        ) : (
+          <CardContent className="flex flex-col items-center justify-center py-8 text-center">
+            <div className="mb-2.5 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <LockKeyhole className="size-4" />
             </div>
-          </div>
-
-          {actions}
-        </div>
-      )}
+            <p className="text-xs font-medium text-foreground">
+              Two-factor authentication is not enabled
+            </p>
+            <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
+              Add an authenticator app to require a verification code when
+              signing in with a password.
+            </p>
+          </CardContent>
+        )}
+      </Card>
 
       <EnableTwoFactorDialog
         open={enableOpen}
@@ -165,6 +137,94 @@ export function TwoFactorSection({
   )
 }
 
+function PasswordConfirmForm({
+  title,
+  description,
+  submitLabel,
+  submitVariant = "default",
+  onCancel,
+  onConfirm,
+}: {
+  title: string
+  description: string
+  submitLabel: string
+  submitVariant?: "default" | "destructive"
+  onCancel: () => void
+  onConfirm: (password: string) => Promise<string | null>
+}) {
+  const inputId = React.useId()
+  const [password, setPassword] = React.useState("")
+  const [submitting, setSubmitting] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!password || submitting) return
+
+    setSubmitting(true)
+    setError(null)
+
+    try {
+      const errorMessage = await onConfirm(password)
+      if (errorMessage) {
+        setError(errorMessage)
+      } else {
+        setPassword("")
+      }
+    } catch {
+      setError("Something went wrong. Please try again.")
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
+      <DialogHeader>
+        <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
+        <DialogDescription className="text-xs">{description}</DialogDescription>
+      </DialogHeader>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={inputId} className="text-xs">
+          Current password
+        </Label>
+        <Input
+          id={inputId}
+          type="password"
+          autoComplete="current-password"
+          autoFocus
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        {error && <p className="text-xs text-destructive">{error}</p>}
+      </div>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={submitting}
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          variant={submitVariant}
+          size="sm"
+          disabled={submitting || !password}
+        >
+          {submitting && <Loader2 className="animate-spin" />}
+          {submitLabel}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
 type EnableStep = "password" | "verify" | "backup-codes"
 
 function EnableTwoFactorDialog({
@@ -177,7 +237,6 @@ function EnableTwoFactorDialog({
   email?: string
 }) {
   const [step, setStep] = React.useState<EnableStep>("password")
-  const [password, setPassword] = React.useState("")
   const [totpURI, setTotpURI] = React.useState("")
   const [backupCodes, setBackupCodes] = React.useState<string[]>([])
   const [code, setCode] = React.useState("")
@@ -186,22 +245,15 @@ function EnableTwoFactorDialog({
   const [secretCopied, setSecretCopied] = React.useState(false)
   const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const reset = React.useCallback(() => {
+  const reset = () => {
     setStep("password")
-    setPassword("")
     setTotpURI("")
     setBackupCodes([])
     setCode("")
     setSubmitting(false)
     setError(null)
     setSecretCopied(false)
-  }, [])
-
-  React.useEffect(() => {
-    if (!open) {
-      reset()
-    }
-  }, [open, reset])
+  }
 
   React.useEffect(() => {
     return () => {
@@ -221,117 +273,79 @@ function EnableTwoFactorDialog({
     try {
       await navigator.clipboard.writeText(rawSecret)
       setSecretCopied(true)
-      toast.success("Setup key copied")
+      toast.success("Setup key copied.")
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current)
       }
       copyTimerRef.current = setTimeout(() => setSecretCopied(false), 2000)
     } catch {
-      toast.error("Failed to copy setup key")
+      toast.error("Failed to copy setup key.")
     }
   }
 
-  const handleConfirmPassword = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!password) return
-
-    setSubmitting(true)
-    setError(null)
-
+  const handleConfirmPassword = async (password: string) => {
     const { data, error: enableError } = await authClient.twoFactor.enable({
       password,
     })
 
-    setSubmitting(false)
-
     if (enableError) {
-      setError(enableError.message ?? "Failed to start 2FA setup")
-      return
+      return enableError.message ?? "Failed to start 2FA setup."
     }
 
     if (!data || !("totpURI" in data) || !data.totpURI) {
-      setError("Unexpected response from authentication server")
-      return
+      return "Unexpected response from authentication server."
     }
 
     setTotpURI(data.totpURI)
     setBackupCodes(data.backupCodes ?? [])
-    setPassword("")
     setStep("verify")
+    return null
   }
 
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (code.length !== 6) return
+    if (code.length !== 6 || submitting) return
 
     setSubmitting(true)
     setError(null)
 
-    const { error: verifyError } = await authClient.twoFactor.verifyTotp({
-      code,
-    })
+    try {
+      const { error: verifyError } = await authClient.twoFactor.verifyTotp({
+        code,
+      })
 
-    setSubmitting(false)
+      if (verifyError) {
+        setError(verifyError.message ?? "Invalid verification code.")
+        setCode("")
+        return
+      }
 
-    if (verifyError) {
-      setError(verifyError.message ?? "Invalid verification code")
-      setCode("")
-      return
+      toast.success("Two-factor authentication enabled.")
+      setStep("backup-codes")
+    } catch {
+      setError("Failed to verify code. Please try again.")
+    } finally {
+      setSubmitting(false)
     }
-
-    toast.success("Two-factor authentication enabled")
-    setStep("backup-codes")
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) reset()
+      }}
+    >
       <DialogContent showCloseButton={false} className="sm:max-w-sm">
         {step === "password" && (
-          <form onSubmit={handleConfirmPassword} className="min-w-0 space-y-4">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-semibold">
-                Set up two-factor authentication
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                Confirm your current password to continue.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="enable-2fa-password" className="text-xs">
-                Current password
-              </Label>
-              <Input
-                id="enable-2fa-password"
-                type="password"
-                autoComplete="current-password"
-                autoFocus
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              {error && <p className="text-xs text-destructive">{error}</p>}
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={submitting || !password}
-              >
-                {submitting && <Loader2 className="animate-spin" />}
-                Continue
-              </Button>
-            </DialogFooter>
-          </form>
+          <PasswordConfirmForm
+            title="Set up two-factor authentication"
+            description="Confirm your current password to continue."
+            submitLabel="Continue"
+            onCancel={() => onOpenChange(false)}
+            onConfirm={handleConfirmPassword}
+          />
         )}
 
         {step === "verify" && (
@@ -407,6 +421,7 @@ function EnableTwoFactorDialog({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={submitting}
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
@@ -462,94 +477,40 @@ function RegenerateBackupCodesDialog({
   onOpenChange: (open: boolean) => void
   email?: string
 }) {
-  const [password, setPassword] = React.useState("")
   const [codes, setCodes] = React.useState<string[] | null>(null)
-  const [submitting, setSubmitting] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    if (!open) {
-      setPassword("")
-      setCodes(null)
-      setSubmitting(false)
-      setError(null)
-    }
-  }, [open])
-
-  const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!password) return
-
-    setSubmitting(true)
-    setError(null)
-
+  const handleGenerate = async (password: string) => {
     const { data, error: generateError } =
       await authClient.twoFactor.generateBackupCodes({ password })
 
-    setSubmitting(false)
-
     if (generateError) {
-      setError(generateError.message ?? "Failed to generate backup codes")
-      return
+      return generateError.message ?? "Failed to generate backup codes."
     }
 
     setCodes(data?.backupCodes ?? [])
-    setPassword("")
-    toast.success("New backup codes generated")
+    toast.success("New backup codes generated.")
+    return null
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) setCodes(null)
+      }}
+    >
+      <DialogContent showCloseButton={false} className="sm:max-w-sm">
         {codes === null ? (
-          <form onSubmit={handleGenerate} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-semibold">
-                Generate new backup codes
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                Generating a new set of backup codes will invalidate any unused
-                previous codes.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="regen-backup-password" className="text-xs">
-                Current password
-              </Label>
-              <Input
-                id="regen-backup-password"
-                type="password"
-                autoComplete="current-password"
-                autoFocus
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              {error && <p className="text-xs text-destructive">{error}</p>}
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={submitting || !password}
-              >
-                {submitting && <Loader2 className="animate-spin" />}
-                Generate codes
-              </Button>
-            </DialogFooter>
-          </form>
+          <PasswordConfirmForm
+            title="Generate new backup codes"
+            description="Generating a new set of backup codes will invalidate any unused previous codes."
+            submitLabel="Generate codes"
+            onCancel={() => onOpenChange(false)}
+            onConfirm={handleGenerate}
+          />
         ) : (
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <DialogHeader>
               <DialogTitle className="text-sm font-semibold">
                 Your new backup codes
@@ -585,90 +546,31 @@ function DisableTwoFactorDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const [password, setPassword] = React.useState("")
-  const [submitting, setSubmitting] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
-
-  React.useEffect(() => {
-    if (!open) {
-      setPassword("")
-      setSubmitting(false)
-      setError(null)
-    }
-  }, [open])
-
-  const handleDisable = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!password) return
-
-    setSubmitting(true)
-    setError(null)
-
+  const handleDisable = async (password: string) => {
     const { error: disableError } = await authClient.twoFactor.disable({
       password,
     })
 
-    setSubmitting(false)
-
     if (disableError) {
-      setError(disableError.message ?? "Failed to disable 2FA")
-      return
+      return disableError.message ?? "Failed to disable 2FA."
     }
 
-    toast.success("Two-factor authentication disabled")
+    toast.success("Two-factor authentication disabled.")
     onOpenChange(false)
+    return null
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="sm:max-w-sm">
-        <form onSubmit={handleDisable} className="space-y-4">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">
-              Disable two-factor authentication
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Signing in with your password will no longer require a
-              verification code. Confirm your password to continue.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="disable-2fa-password" className="text-xs">
-              Current password
-            </Label>
-            <Input
-              id="disable-2fa-password"
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-            {error && <p className="text-xs text-destructive">{error}</p>}
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              size="sm"
-              disabled={submitting || !password}
-            >
-              {submitting && <Loader2 className="animate-spin" />}
-              Disable 2FA
-            </Button>
-          </DialogFooter>
-        </form>
+        <PasswordConfirmForm
+          title="Disable two-factor authentication"
+          description="Signing in with your password will no longer require a verification code. Confirm your password to continue."
+          submitLabel="Disable 2FA"
+          submitVariant="destructive"
+          onCancel={() => onOpenChange(false)}
+          onConfirm={handleDisable}
+        />
       </DialogContent>
     </Dialog>
   )

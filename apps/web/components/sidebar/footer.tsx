@@ -6,16 +6,17 @@ import { useTheme } from "next-themes"
 import {
   BookOpen,
   ChevronsUpDown,
+  CircleUser,
   ExternalLink,
+  House,
   LogOut,
   Monitor,
   Moon,
-  CircleUser,
   Sun,
 } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
-
+import { getInitial } from "@/lib/client-utils"
 import {
   Avatar,
   AvatarFallback,
@@ -42,12 +43,7 @@ import {
   useSidebar,
 } from "@workspace/ui/components/sidebar"
 
-function getInitial(name: string, email: string) {
-  const source = name.trim() || email.trim()
-  return source ? source[0]!.toUpperCase() : "?"
-}
-
-export function SidebarFooter({
+export function SidebarFooterMenu({
   user,
 }: {
   user: { name: string; email: string; image?: string }
@@ -56,7 +52,7 @@ export function SidebarFooter({
   const { isMobile, state } = useSidebar()
   const { theme, setTheme } = useTheme()
 
-  const initial = getInitial(user.name, user.email)
+  const initial = getInitial(user.name)
 
   const handleSignOut = async () => {
     await authClient.signOut({
@@ -126,6 +122,10 @@ export function SidebarFooter({
               >
                 <CircleUser className="text-muted-foreground" />
                 Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem className="text-xs" render={<Link href="/" />}>
+                <House className="text-muted-foreground" />
+                Homepage
               </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="text-xs">

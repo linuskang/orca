@@ -1,12 +1,12 @@
 import { cookies } from "next/headers"
 
-import { AppSidebar } from "@/components/sidebar"
 import {
   AppBreadcrumb,
   BreadcrumbProvider,
 } from "@/components/sidebar/breadcrumb"
 import { InsetHeader } from "@/components/sidebar/inset-header"
-import { TeamSwitcher } from "@/components/sidebar/team-switcher"
+import { TeamSidebar } from "@/components/team-sidebar"
+import { TeamSwitcher } from "@/components/team-sidebar/team-switcher"
 import {
   SidebarInset,
   SidebarProvider,
@@ -25,7 +25,7 @@ export default async function Layout({
   return (
     <BreadcrumbProvider>
       <SidebarProvider defaultOpen={defaultOpen}>
-        <AppSidebar />
+        <TeamSidebar />
         <SidebarInset>
           <InsetHeader>
             <SidebarTrigger className="-ml-1 md:hidden" />

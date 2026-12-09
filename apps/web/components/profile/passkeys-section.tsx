@@ -7,14 +7,6 @@ import { KeyRound, Loader2, Plus } from "lucide-react"
 import { authClient, type Passkey } from "@/lib/auth-client"
 import { isPasskeyCancelledError } from "@/lib/security"
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -25,6 +17,14 @@ import {
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
 import {
   Dialog,
   DialogContent,
@@ -51,31 +51,7 @@ function formatPasskeyMetadata(passkey: Passkey) {
   return `Added ${dateFormatter.format(parsed)}`
 }
 
-function PasskeyActions({
-  passkey,
-  onDelete,
-}: {
-  passkey: Passkey
-  onDelete: (passkey: Passkey) => void
-}) {
-  return (
-    <Button
-      type="button"
-      variant="destructive"
-      size="sm"
-      className="shrink-0"
-      onClick={() => onDelete(passkey)}
-    >
-      Delete
-    </Button>
-  )
-}
-
-export function PasskeysSection({
-  variant = "default",
-}: {
-  variant?: "default" | "card"
-} = {}) {
+export function PasskeysSection() {
   const { data: passkeys, isPending } = authClient.useListPasskeys()
   const [addOpen, setAddOpen] = React.useState(false)
   const [deletingPasskey, setDeletingPasskey] = React.useState<Passkey | null>(
@@ -84,49 +60,33 @@ export function PasskeysSection({
 
   const items = passkeys ?? []
 
-  const dialogs = (
+  return (
     <>
-      <AddPasskeyDialog open={addOpen} onOpenChange={setAddOpen} />
+      <Card>
+        <CardHeader>
+          <CardTitle>Passkeys</CardTitle>
+          <CardDescription>
+            Sign in using biometrics or a security key.
+          </CardDescription>
 
-      <DeletePasskeyDialog
-        passkey={deletingPasskey}
-        onOpenChange={(open) => {
-          if (!open) setDeletingPasskey(null)
-        }}
-      />
-    </>
-  )
+          <CardAction>
+            <Button type="button" size="sm" onClick={() => setAddOpen(true)}>
+              <Plus />
+              Add passkey
+            </Button>
+          </CardAction>
+        </CardHeader>
 
-  if (variant === "card") {
-    return (
-      <>
-        <Card>
-          <CardHeader>
-            <CardTitle>Passkeys</CardTitle>
-            <CardDescription>
-              Sign in using biometrics or a security key.
-            </CardDescription>
+        {isPending ? (
+          <CardContent>
+            <Skeleton className="h-10 w-full rounded-md" />
+          </CardContent>
+        ) : items.length > 0 ? (
+          <CardContent className="divide-y divide-inner-border p-0">
+            {items.map((passkey) => {
+              const metadata = formatPasskeyMetadata(passkey)
 
-            <CardAction>
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                onClick={() => setAddOpen(true)}
-              >
-                <Plus />
-                Add passkey
-              </Button>
-            </CardAction>
-          </CardHeader>
-
-          {isPending ? (
-            <CardContent>
-              <Skeleton className="h-10 w-full rounded-md" />
-            </CardContent>
-          ) : items.length > 0 ? (
-            <CardContent className="divide-y divide-inner-border p-0">
-              {items.map((passkey) => (
+              return (
                 <div
                   key={passkey.id}
                   className="flex items-center justify-between gap-3 px-4 py-3"
@@ -139,95 +99,52 @@ export function PasskeysSection({
                       <p className="truncate text-xs font-medium text-foreground">
                         {passkey.name || "Passkey"}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {formatPasskeyMetadata(passkey)}
-                      </p>
+                      {metadata && (
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {metadata}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  <PasskeyActions
-                    passkey={passkey}
-                    onDelete={setDeletingPasskey}
-                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => setDeletingPasskey(passkey)}
+                  >
+                    Delete
+                  </Button>
                 </div>
-              ))}
-            </CardContent>
-          ) : (
-            <CardContent className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="mb-2.5 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <KeyRound className="size-4" />
-              </div>
-              <p className="text-xs font-medium text-foreground">
-                No passkeys configured
-              </p>
-              <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
-                Add a passkey to sign in faster using biometrics or a security
-                key.
-              </p>
-            </CardContent>
-          )}
-        </Card>
-
-        {dialogs}
-      </>
-    )
-  }
-
-  return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-sidebar-border px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            <KeyRound className="size-3.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-foreground">Passkeys</p>
-            <p className="text-[11px] text-muted-foreground">
-              Sign in using biometrics or a security key.
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={() => setAddOpen(true)}
-        >
-          <Plus />
-          Add passkey
-        </Button>
-      </div>
-
-      {isPending ? (
-        <Skeleton className="h-12 w-full rounded-lg" />
-      ) : items.length > 0 ? (
-        <div className="space-y-1.5">
-          {items.map((passkey) => (
-            <div
-              key={passkey.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-sidebar-border bg-card/40 px-3.5 py-2"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-foreground">
-                  {passkey.name || "Passkey"}
-                </p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {formatPasskeyMetadata(passkey)}
-                </p>
-              </div>
-
-              <PasskeyActions
-                passkey={passkey}
-                onDelete={setDeletingPasskey}
-              />
+              )
+            })}
+          </CardContent>
+        ) : (
+          <CardContent className="flex flex-col items-center justify-center py-8 text-center">
+            <div className="mb-2.5 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <KeyRound className="size-4" />
             </div>
-          ))}
-        </div>
-      ) : null}
+            <p className="text-xs font-medium text-foreground">
+              No passkeys configured
+            </p>
+            <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
+              Add a passkey to sign in faster using biometrics or a security
+              key.
+            </p>
+          </CardContent>
+        )}
+      </Card>
 
-      {dialogs}
-    </div>
+      <AddPasskeyDialog open={addOpen} onOpenChange={setAddOpen} />
+
+      <DeletePasskeyDialog
+        passkey={deletingPasskey}
+        onOpenChange={(open) => {
+          if (!open) setDeletingPasskey(null)
+        }}
+      />
+    </>
   )
 }
 
@@ -238,44 +155,54 @@ function AddPasskeyDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const inputId = React.useId()
   const [name, setName] = React.useState("")
   const [submitting, setSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    if (!open) {
-      setName("")
-      setSubmitting(false)
-      setError(null)
-    }
-  }, [open])
+  const reset = () => {
+    setName("")
+    setSubmitting(false)
+    setError(null)
+  }
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
 
     setSubmitting(true)
     setError(null)
 
-    const trimmedName = name.trim()
-    const { error: addError } = await authClient.passkey.addPasskey({
-      name: trimmedName || undefined,
-    })
+    try {
+      const trimmedName = name.trim()
+      const { error: addError } = await authClient.passkey.addPasskey({
+        name: trimmedName || undefined,
+      })
 
-    setSubmitting(false)
-
-    if (addError) {
-      if (!isPasskeyCancelledError(addError)) {
-        setError(addError.message ?? "Failed to register passkey")
+      if (addError) {
+        if (!isPasskeyCancelledError(addError)) {
+          setError(addError.message ?? "Failed to register passkey.")
+        }
+        return
       }
-      return
-    }
 
-    toast.success("Passkey added")
-    onOpenChange(false)
+      toast.success("Passkey added.")
+      onOpenChange(false)
+    } catch {
+      setError("Failed to register passkey. Please try again.")
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) reset()
+      }}
+    >
       <DialogContent showCloseButton={false} className="sm:max-w-sm">
         <form onSubmit={handleAdd} className="space-y-4">
           <DialogHeader>
@@ -289,11 +216,11 @@ function AddPasskeyDialog({
           </DialogHeader>
 
           <div className="space-y-1.5">
-            <Label htmlFor="passkey-name" className="text-xs">
+            <Label htmlFor={inputId} className="text-xs">
               Name (optional)
             </Label>
             <Input
-              id="passkey-name"
+              id={inputId}
               placeholder="e.g. MacBook Touch ID"
               autoFocus
               maxLength={64}
@@ -308,6 +235,7 @@ function AddPasskeyDialog({
               type="button"
               variant="outline"
               size="sm"
+              disabled={submitting}
               onClick={() => onOpenChange(false)}
             >
               Cancel
@@ -333,25 +261,35 @@ function DeletePasskeyDialog({
   const [deleting, setDeleting] = React.useState(false)
 
   const handleDelete = async () => {
-    if (!passkey) return
+    if (!passkey || deleting) return
 
     setDeleting(true)
-    const { error } = await authClient.passkey.deletePasskey({
-      id: passkey.id,
-    })
-    setDeleting(false)
+    try {
+      const { error } = await authClient.passkey.deletePasskey({
+        id: passkey.id,
+      })
 
-    if (error) {
-      toast.error(error.message ?? "Failed to remove passkey")
-      return
+      if (error) {
+        toast.error(error.message ?? "Failed to remove passkey.")
+        return
+      }
+
+      toast.success("Passkey removed.")
+      onOpenChange(false)
+    } catch {
+      toast.error("Failed to remove passkey. Please try again.")
+    } finally {
+      setDeleting(false)
     }
-
-    toast.success("Passkey removed")
-    onOpenChange(false)
   }
 
   return (
-    <AlertDialog open={Boolean(passkey)} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={Boolean(passkey)}
+      onOpenChange={(open) => {
+        if (!deleting) onOpenChange(open)
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-sm font-semibold">

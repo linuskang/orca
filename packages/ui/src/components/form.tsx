@@ -1,6 +1,6 @@
 "use client"
 
-export * from "@linuskang/forms"
+export * from "forms-sdk"
 export {
   useForm,
   useFormContext,

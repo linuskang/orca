@@ -1,9 +1,12 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
 import { Check, ChevronDown, ChevronUp, Plus } from "lucide-react"
 
-import { authClient } from "@/lib/auth-client"
+import { useTRPC } from "@/trpc/client"
 import { Button } from "@workspace/ui/components/button"
 import {
   DropdownMenu,
@@ -16,29 +19,23 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
-type Team = {
-  id: string
-  name: string
-}
-
 function getInitial(name: string) {
   const trimmed = name.trim()
   return trimmed ? trimmed[0]!.toUpperCase() : "T"
 }
 
 export function TeamSwitcher() {
-  const { data: session, isPending } = authClient.useSession()
+  const router = useRouter()
+  const params = useParams<{ id?: string }>()
+  const trpc = useTRPC()
 
-  const teams = React.useMemo<Team[]>(() => {
-    const personalName = session?.user?.name
-      ? `${session.user.name}'s Team`
-      : "Personal Team"
-    return [{ id: "personal", name: personalName }]
-  }, [session?.user?.name])
+  const { data: teams = [], isPending } = useQuery(
+    trpc.team.list.queryOptions()
+  )
 
   const [open, setOpen] = React.useState(false)
-  const [activeTeamId, setActiveTeamId] = React.useState("personal")
-  const activeTeam = teams.find((team) => team.id === activeTeamId) ?? teams[0]!
+  const activeTeam =
+    teams.find((team) => team.id === params.id) ?? teams[0] ?? null
 
   if (isPending) {
     return (
@@ -61,10 +58,10 @@ export function TeamSwitcher() {
         }
       >
         <div className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-[11px] font-semibold text-foreground/80">
-          {getInitial(activeTeam.name)}
+          {getInitial(activeTeam?.name ?? "T")}
         </div>
         <span className="truncate text-[13px] font-medium tracking-tight text-foreground/75 transition-colors group-hover/button:text-foreground">
-          {activeTeam.name}
+          {activeTeam?.name ?? "Select team"}
         </span>
         {open ? (
           <ChevronUp className="size-3 text-muted-foreground" />
@@ -82,11 +79,11 @@ export function TeamSwitcher() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>Teams</DropdownMenuLabel>
           {teams.map((team) => {
-            const isActive = team.id === activeTeam.id
+            const isActive = team.id === activeTeam?.id
             return (
               <DropdownMenuItem
                 key={team.id}
-                onClick={() => setActiveTeamId(team.id)}
+                onClick={() => router.push(`/team/${team.id}`)}
               >
                 <div className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-[11px] font-semibold text-foreground">
                   {getInitial(team.name)}
@@ -103,7 +100,7 @@ export function TeamSwitcher() {
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
-          <DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/new-team" />}>
             <Plus className="text-muted-foreground" />
             Create Team
           </DropdownMenuItem>
