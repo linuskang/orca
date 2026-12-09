@@ -18,7 +18,7 @@
     "embla-carousel-react": "^8.6.0",
     "forms-sdk": "^0.0.2",
     "input-otp": "^1.5.0",
-    "lucide-react": "^1.72.0",
+    "lucide-react": "^1.86.0",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
     "react-day-picker": "^10.0.2",
@@ -35,7 +35,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@turbo/gen": "^2.11.10",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@workspace/eslint": "workspace:*",
