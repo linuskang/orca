@@ -210,6 +210,10 @@ function TeamProfileSettings({ teamId }: { teamId: string }) {
                   {uploading && <Loader2 className="animate-spin" />}
                   {uploading ? "Uploading..." : "Upload"}
                 </Button>
+
+                <p className="text-[11px] text-muted-foreground">
+                  JPG, PNG, or WebP up to 5 MB.
+                </p>
               </div>
             </div>
           </div>
