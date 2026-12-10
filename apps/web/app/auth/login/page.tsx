@@ -66,7 +66,7 @@ export default function Page() {
     const { error: passkeyError } = await authClient.signIn.passkey({
       fetchOptions: {
         onSuccess() {
-          router.push("/dashboard")
+          router.push("/")
         },
       },
     })
@@ -97,7 +97,7 @@ export default function Page() {
             router.push("/auth/two-factor")
             return
           }
-          router.push("/dashboard")
+          router.push("/")
         },
         onError: (ctx) => {
           setSignInDisabled(false)

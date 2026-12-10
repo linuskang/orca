@@ -68,7 +68,7 @@ export default function TwoFactorPage() {
         return
       }
 
-      router.push("/dashboard")
+      router.push("/")
       return
     }
 
@@ -89,7 +89,7 @@ export default function TwoFactorPage() {
       return
     }
 
-    router.push("/dashboard")
+    router.push("/")
   }
 
   const canSubmit =
