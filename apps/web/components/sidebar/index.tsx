@@ -14,6 +14,14 @@ import {
   CollapsibleTrigger,
 } from "@workspace/ui/components/collapsible"
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -29,6 +37,7 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
   SidebarTrigger,
+  useSidebar,
 } from "@workspace/ui/components/sidebar"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
@@ -70,7 +79,7 @@ export type OrcaSidebarProps = React.ComponentProps<typeof Sidebar> & {
 }
 
 const navButtonClassName =
-  "h-8 text-[13px] text-sidebar-foreground/75 transition-colors group-data-[collapsible=icon]:justify-center hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
+  "h-8 text-[13px] text-sidebar-foreground/75 transition-colors group-data-[collapsible=icon]:justify-center hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
 
 export function OrcaSidebar({
   groups,
@@ -81,6 +90,7 @@ export function OrcaSidebar({
   ...props
 }: OrcaSidebarProps) {
   const pathname = usePathname()
+  const { isMobile, state } = useSidebar()
   const { data: session, isPending: sessionPending } = authClient.useSession()
   const hasGroupLabels = groups.some((group) => Boolean(group.title))
   const [openDropdown, setOpenDropdown] = React.useState<
@@ -147,6 +157,63 @@ export function OrcaSidebar({
                           pathname === sub.href ||
                           pathname.startsWith(`${sub.href}/`)
                       )
+
+                      if (state === "collapsed" && !isMobile) {
+                        return (
+                          <SidebarMenuItem key={item.title}>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <SidebarMenuButton
+                                    isActive={isActive}
+                                    tooltip={item.title}
+                                    className={navButtonClassName}
+                                  />
+                                }
+                              >
+                                <item.icon />
+                                <span className="group-data-[collapsible=icon]:hidden">
+                                  {item.title}
+                                </span>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                className="w-auto min-w-44 rounded-lg text-xs"
+                                side="right"
+                                align="start"
+                                sideOffset={6}
+                              >
+                                <DropdownMenuGroup>
+                                  <DropdownMenuLabel>
+                                    {item.title}
+                                  </DropdownMenuLabel>
+                                  {item.items.map((sub) => {
+                                    const isSubActive =
+                                      pathname === sub.href ||
+                                      pathname.startsWith(`${sub.href}/`)
+
+                                    return (
+                                      <DropdownMenuItem
+                                        key={sub.href}
+                                        className={
+                                          isSubActive
+                                            ? "bg-accent font-medium text-accent-foreground text-xs"
+                                            : "text-xs"
+                                        }
+                                        render={<Link href={sub.href} />}
+                                      >
+                                        {sub.icon ? (
+                                          <sub.icon className="text-muted-foreground" />
+                                        ) : null}
+                                        {sub.title}
+                                      </DropdownMenuItem>
+                                    )
+                                  })}
+                                </DropdownMenuGroup>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </SidebarMenuItem>
+                        )
+                      }
 
                       const isOpen =
                         openDropdown === undefined
