@@ -46,42 +46,102 @@ export const teamRouter = createTRPCRouter({
         return team
       })
     }),
-  list: protectedProcedure.query(async ({ ctx }) => {
-    return await ctx.prisma.team.findMany({
-      where: {
-        members: {
-          some: {
-            userId: ctx.session.user.id,
+
+  viewInvites: protectedProcedure
+    .input(
+      z.object({
+        teamId: z.string(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      await requirePermission(
+        input.teamId,
+        ctx.session.user.id,
+        "team.members.invites.view"
+      )
+
+      return await ctx.prisma.teamInvitation.findMany({
+        where: {
+          teamId: input.teamId,
+          acceptedAt: null,
+          expiresAt: {
+            gt: new Date(),
           },
         },
-      },
-      include: {
-        members: {
-          where: {
-            userId: ctx.session.user.id,
+        select: {
+          id: true,
+          email: true,
+          invitedBy: {
+            select: {
+              name: true,
+              image: true,
+            },
           },
-          include: {
-            role: {
-              select: {
-                name: true,
-                permissions: {
-                  select: {
-                    permission: true,
-                  },
-                },
-              },
+          expiresAt: true,
+          createdAt: true,
+          role: {
+            select: {
+              name: true,
             },
           },
         },
-        _count: {
-          select: {
-            members: true,
+      })
+    }),
+
+  revokeInvite: protectedProcedure
+    .input(
+      z.object({
+        teamId: z.string(),
+        inviteId: z.string(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requirePermission(
+        input.teamId,
+        ctx.session.user.id,
+        "team.members.invites.revoke"
+      )
+
+      const res = await ctx.prisma.teamInvitation
+        .delete({
+          where: {
+            id: input.inviteId,
+            teamId: input.teamId,
+            acceptedAt: null,
+            expiresAt: {
+              gt: new Date(),
+            },
           },
+          select: {
+            id: true,
+            email: true,
+          },
+        })
+        .catch((e) => {
+          if (e.code === "P2025") {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message:
+                "Invitation ID not found, it may have already been revoked or accepted.",
+            })
+          }
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+          })
+        })
+
+      await ctx.prisma.auditLog.create({
+        data: {
+          teamId: input.teamId,
+          actorId: ctx.session.user.id,
+          description: `Revoked pending invitation for ${res.email}`,
         },
-      },
-    })
-  }),
-  invite: protectedProcedure
+      })
+
+      return res
+    }),
+
+  inviteMember: protectedProcedure
     .input(
       z.object({
         teamId: z.string(),
@@ -203,5 +263,186 @@ export const teamRouter = createTRPCRouter({
           invitationLink: `${env.APP_URL}`,
         })
       )
+    }),
+
+  viewMembers: protectedProcedure
+    .input(z.object({ teamId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await requirePermission(
+        input.teamId,
+        ctx.session.user.id,
+        "team.members.view"
+      )
+
+      return await ctx.prisma.teamMember.findMany({
+        where: {
+          teamId: input.teamId,
+        },
+        select: {
+          createdAt: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          role: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      })
+    }),
+
+  editMemberRole: protectedProcedure
+    .input(
+      z.object({
+        teamId: z.string(),
+        userId: z.string(),
+        roleId: z.string(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requirePermission(
+        input.teamId,
+        ctx.session.user.id,
+        "team.members.manage"
+      )
+
+      const member = await ctx.prisma.teamMember.findUnique({
+        where: {
+          teamId_userId: {
+            teamId: input.teamId,
+            userId: input.userId,
+          },
+        },
+      })
+
+      if (!member) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "This user does not exist in the team",
+        })
+      }
+
+      const role = await ctx.prisma.teamRole.findUnique({
+        where: {
+          teamId: input.teamId,
+          id: input.roleId,
+        },
+      })
+
+      if (!role) {
+        return new TRPCError({
+          code: "NOT_FOUND",
+          message: "Role not found in the team",
+        })
+      }
+
+      const res = await ctx.prisma.teamMember.update({
+        where: {
+          teamId_userId: {
+            teamId: input.teamId,
+            userId: input.userId,
+          },
+        },
+        data: {
+          roleId: input.roleId,
+        },
+        select: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          role: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      })
+
+      await ctx.prisma.auditLog.create({
+        data: {
+          teamId: input.teamId,
+          actorId: ctx.session.user.id,
+          description: `Modified role for ${res.user.name} (${res.user.email}) from ${role.name} to ${res.role.name}`,
+        },
+      })
+
+      return res
+    }),
+
+  removeMember: protectedProcedure
+    .input(
+      z.object({
+        teamId: z.string(),
+        userId: z.string(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requirePermission(
+        input.teamId,
+        ctx.session.user.id,
+        "team.members.manage"
+      )
+
+      const member = await ctx.prisma.teamMember.findUnique({
+        where: {
+          teamId_userId: {
+            teamId: input.teamId,
+            userId: input.userId,
+          },
+        },
+      })
+
+      if (!member) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "This user does not exist in the team",
+        })
+      }
+
+      const res = await ctx.prisma.teamMember.delete({
+        where: {
+          teamId_userId: {
+            teamId: input.teamId,
+            userId: input.userId,
+          },
+        },
+        select: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          role: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      })
+
+      await ctx.prisma.auditLog.create({
+        data: {
+          teamId: input.teamId,
+          actorId: ctx.session.user.id,
+          description: `Removed ${res.user.name} (${res.user.email}) from the team`,
+          metadata: res,
+        },
+      })
+
+      return res
     }),
 })

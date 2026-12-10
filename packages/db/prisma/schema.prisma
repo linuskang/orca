@@ -8,13 +8,13 @@ datasource db {
 }
 
 model User {
-  id                 String      @id
+  id                 String           @id
   name               String
-  email              String      @unique
+  email              String           @unique
   emailVerified      Boolean
   image              String?
-  createdAt          DateTime    @db.Timestamptz(3)
-  updatedAt          DateTime    @db.Timestamptz(3)
+  createdAt          DateTime         @db.Timestamptz(3)
+  updatedAt          DateTime         @db.Timestamptz(3)
   sessions           Session[]
   accounts           Account[]
   twoFactors         TwoFactor[]
@@ -22,45 +22,47 @@ model User {
   role               String?
   banned             Boolean?
   banReason          String?
-  banExpires         DateTime?   @db.Timestamptz(3)
-  twoFactorEnabled   Boolean?    @default(false)
-  emailNotifications Boolean     @default(true)
-  ownedTeams      Team[]       @relation("TeamOwner")
-  teamMemberships TeamMember[]
-  sentInvitations TeamInvitation[] @relation("TeamInvitationInviter")
+  banExpires         DateTime?        @db.Timestamptz(3)
+  twoFactorEnabled   Boolean?         @default(false)
+  emailNotifications Boolean          @default(true)
+  ownedTeams         Team[]           @relation("TeamOwner")
+  auditLogs          AuditLog[]       @relation("AuditLogActor")
+  teamMemberships    TeamMember[]
+  sentInvitations    TeamInvitation[] @relation("TeamInvitationInviter")
 
   @@map("user")
 }
 
 model Team {
-  id          String   @id @default(uuid())
+  id          String  @id @default(uuid())
   name        String
   description String?
-  image String?
+  image       String?
 
-  ownerId     String
-  owner       User     @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId String
+  owner   User   @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
 
   members     TeamMember[]
   roles       TeamRole[]
   invitations TeamInvitation[]
+  auditLogs   AuditLog[]
 
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([ownerId])
 }
 
 model TeamMember {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  teamId    String
-  userId    String
-  roleId    String
+  teamId String
+  userId String
+  roleId String
 
-  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role      TeamRole @relation(fields: [roleId, teamId], references: [id, teamId], onDelete: Restrict)
+  team Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role TeamRole @relation(fields: [roleId, teamId], references: [id, teamId], onDelete: Restrict)
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
@@ -70,17 +72,17 @@ model TeamMember {
 }
 
 model TeamInvitation {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  teamId    String
-  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
-  email     String
-  roleId    String
-  role      TeamRole @relation(fields: [roleId, teamId], references: [id, teamId], onDelete: Restrict)
+  email  String
+  roleId String
+  role   TeamRole @relation(fields: [roleId, teamId], references: [id, teamId], onDelete: Restrict)
 
   invitedByUserId String
-  invitedBy User @relation("TeamInvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Restrict)
+  invitedBy       User   @relation("TeamInvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Restrict)
 
   token     String   @unique
   expiresAt DateTime @db.Timestamptz(3)
@@ -95,10 +97,10 @@ model TeamInvitation {
 }
 
 model TeamRole {
-  id          String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  teamId      String
-  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   name        String
   description String?
@@ -109,8 +111,8 @@ model TeamRole {
 
   position Int @default(0)
 
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   @@unique([id, teamId])
   @@unique([teamId, name])
@@ -121,7 +123,7 @@ model TeamRolePermission {
   roleId     String
   permission String
 
-  role       TeamRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  role TeamRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permission])
 }
@@ -206,4 +208,18 @@ model Passkey {
   @@index([userId], map: "passkey_userId_idx")
   @@index([credentialID], map: "passkey_credentialID_idx")
   @@map("passkey")
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  actorId String?
+  actor   User?   @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  description String
+
+  metadata Json?
 }

@@ -30,7 +30,7 @@ export function TeamSwitcher() {
   const trpc = useTRPC()
 
   const { data: teams = [], isPending } = useQuery(
-    trpc.team.list.queryOptions()
+    trpc.user.listTeams.queryOptions()
   )
 
   const [open, setOpen] = React.useState(false)

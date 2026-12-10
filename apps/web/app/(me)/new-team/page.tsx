@@ -35,7 +35,7 @@ export default function NewTeamPage() {
     trpc.team.create.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries({
-          queryKey: trpc.team.list.queryKey(),
+          queryKey: trpc.user.listTeams.queryKey(),
         })
       },
     })

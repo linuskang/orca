@@ -33,7 +33,7 @@ export default function Page() {
     isPending,
     isError,
     error,
-  } = useQuery(trpc.team.list.queryOptions())
+  } = useQuery(trpc.user.listTeams.queryOptions())
 
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-8">
