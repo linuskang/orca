@@ -7,7 +7,11 @@ import type { Permission } from "./definitions"
 
 export function hasPermission(
   permissions: ReadonlySet<Permission>,
-  permission: Permission
+  permission?: Permission
 ): boolean {
+  if (!permission) {
+    return true
+  }
+
   return permissions.has("team.admin") || permissions.has(permission)
 }

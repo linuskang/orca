@@ -6,7 +6,7 @@ import { TRPCError } from "@trpc/server"
 export async function requirePermission(
   teamId: string,
   userId: string,
-  permission: Permission
+  permission?: Permission
 ) {
   const permissions = await getTeamMemberPermissions(teamId, userId)
 

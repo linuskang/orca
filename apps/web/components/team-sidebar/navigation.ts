@@ -12,9 +12,29 @@ import {
   Users,
 } from "lucide-react"
 
-import type { SidebarNavGroup } from "@/components/sidebar"
+import type { Permission } from "@workspace/auth/permissions"
 
-export function getTeamNavigation(teamId: string): SidebarNavGroup[] {
+import type { SidebarNavItem, SidebarNavSubItem } from "@/components/sidebar"
+
+export type TeamNavSubItem = SidebarNavSubItem & {
+  permission?: Permission
+}
+
+export type TeamNavItem =
+  | (Extract<SidebarNavItem, { href: string }> & {
+      permission?: Permission
+    })
+  | (Omit<Extract<SidebarNavItem, { items: SidebarNavSubItem[] }>, "items"> & {
+      items: TeamNavSubItem[]
+      permission?: Permission
+    })
+
+export type TeamNavGroup = {
+  title?: string
+  items: TeamNavItem[]
+}
+
+export function getTeamNavigation(teamId: string): TeamNavGroup[] {
   const base = `/team/${teamId}`
 
   return [
@@ -99,6 +119,7 @@ export function getTeamNavigation(teamId: string): SidebarNavGroup[] {
           title: "Settings",
           icon: Settings,
           href: `${base}/settings`,
+          permission: "team.settings.manage",
         },
       ],
     },

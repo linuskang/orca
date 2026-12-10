@@ -9,6 +9,25 @@ import { env } from "@workspace/env"
 import { requirePermission } from "../utilities/requirePermission"
 
 export const teamRouter = createTRPCRouter({
+  get: protectedProcedure
+    .input(z.object({ teamId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      await requirePermission(input.teamId, ctx.session.user.id)
+
+      return await ctx.prisma.team.findUnique({
+        where: {
+          id: input.teamId,
+        },
+        select: {
+          name: true,
+          description: true,
+          image: true,
+          createdAt: true,
+          id: true,
+        },
+      })
+    }),
+
   create: protectedProcedure
     .input(z.object({ name: z.string().min(1).max(25) }))
     .mutation(async ({ ctx, input }) => {
@@ -45,6 +64,48 @@ export const teamRouter = createTRPCRouter({
 
         return team
       })
+    }),
+
+  edit: protectedProcedure
+    .input(
+      z.object({
+        teamId: z.string(),
+        teamName: z.string().min(1).max(32),
+        teamDescription: z.string().max(255).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requirePermission(
+        input.teamId,
+        ctx.session.user.id,
+        "team.settings.manage"
+      )
+
+      const res = await ctx.prisma.team.update({
+        where: {
+          id: input.teamId,
+        },
+        data: {
+          name: input.teamName,
+          description: input.teamDescription,
+        },
+      })
+
+      if (!res) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+        })
+      }
+
+      await ctx.prisma.auditLog.create({
+        data: {
+          teamId: input.teamId,
+          actorId: ctx.session.user.id,
+          description: `Changed name to ${input.teamName} and description to ${input.teamDescription}`,
+        },
+      })
+
+      return res
     }),
 
   viewInvites: protectedProcedure

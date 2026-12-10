@@ -47,7 +47,9 @@ export function ProfileDetailsSection({
   }
 }) {
   const trpc = useTRPC()
-  const uploadMutation = useMutation(trpc.cdn.upload.mutationOptions())
+  const uploadMutation = useMutation(
+    trpc.cdn.uploadAccountAvatar.mutationOptions()
+  )
 
   const [avatarUrl, setAvatarUrl] = React.useState<string | null>(null)
   const [uploading, setUploading] = React.useState(false)
