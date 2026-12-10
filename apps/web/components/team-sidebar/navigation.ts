@@ -13,11 +13,20 @@ import {
 } from "lucide-react"
 import type { Permission } from "@workspace/auth/permissions"
 
-import type { SidebarNavItem } from "@/components/sidebar"
+import type { SidebarNavItem, SidebarNavSubItem } from "@/components/sidebar"
 
-export type TeamNavItem = SidebarNavItem & {
+export type TeamNavSubItem = SidebarNavSubItem & {
   permission?: Permission
 }
+
+export type TeamNavItem =
+  | (Extract<SidebarNavItem, { href: string }> & {
+      permission?: Permission
+    })
+  | (Omit<Extract<SidebarNavItem, { items: SidebarNavSubItem[] }>, "items"> & {
+      items: TeamNavSubItem[]
+      permission?: Permission
+    })
 
 export type TeamNavGroup = {
   title: string
@@ -86,9 +95,24 @@ export function getTeamNavigation(teamId: string): TeamNavGroup[] {
         {
           title: "Team",
           icon: Users,
-          href: `${base}/members`,
-          matchPaths: [`${base}/members`, `${base}/roles`, `${base}/invites`],
           permission: "team.read",
+          items: [
+            {
+              title: "Members",
+              href: `${base}/members`,
+              permission: "team.read",
+            },
+            {
+              title: "Invites",
+              href: `${base}/invites`,
+              permission: "team.manage",
+            },
+            {
+              title: "Roles & Permissions",
+              href: `${base}/roles`,
+              permission: "team.manage",
+            },
+          ],
         },
         {
           title: "Notifications",

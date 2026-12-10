@@ -26,9 +26,22 @@ export function TeamSidebar(props: React.ComponentProps<typeof Sidebar>) {
     return getTeamNavigation(teamId)
       .map((group) => ({
         ...group,
-        items: group.items.filter(
-          (item) => !item.permission || hasPermission(granted, item.permission)
-        ),
+        items: group.items
+          .filter(
+            (item) => !item.permission || hasPermission(granted, item.permission)
+          )
+          .map((item) =>
+            item.items
+              ? {
+                  ...item,
+                  items: item.items.filter(
+                    (sub) =>
+                      !sub.permission || hasPermission(granted, sub.permission)
+                  ),
+                }
+              : item
+          )
+          .filter((item) => !item.items || item.items.length > 0),
       }))
       .filter((group) => group.items.length > 0)
   }, [teams, teamId])

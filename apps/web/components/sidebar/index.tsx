@@ -4,22 +4,15 @@ import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-<<<<<<< HEAD
-import type { LucideIcon } from "lucide-react"
-=======
-import { ChevronRight } from "lucide-react"
->>>>>>> b39ecdb (feat(sidebar): add team dropdown menu)
+import { ChevronRight, type LucideIcon } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
 import { SidebarFooterMenu } from "@/components/sidebar/footer"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@workspace/ui/components/collapsible"
 import {
   Sidebar,
   SidebarContent,
@@ -31,22 +24,39 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   SidebarTrigger,
-  useSidebar,
 } from "@workspace/ui/components/sidebar"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
 
-export type SidebarNavItem = {
+export type SidebarNavSubItem = {
   title: string
   href: string
-  icon: LucideIcon
-  exact?: boolean
-  matchPaths?: string[]
+  icon?: LucideIcon
 }
 
-<<<<<<< HEAD
+export type SidebarNavItem =
+  | {
+      title: string
+      href: string
+      icon: LucideIcon
+      exact?: boolean
+      matchPaths?: string[]
+      items?: never
+    }
+  | {
+      title: string
+      icon: LucideIcon
+      items: SidebarNavSubItem[]
+      href?: never
+      exact?: never
+      matchPaths?: never
+    }
+
 export type SidebarNavGroup = {
   title?: string
   items: SidebarNavItem[]
@@ -59,28 +69,23 @@ export type OrcaSidebarProps = React.ComponentProps<typeof Sidebar> & {
   skeletonCount?: number
 }
 
+const navButtonClassName =
+  "h-8 text-[13px] text-sidebar-foreground/75 transition-colors group-data-[collapsible=icon]:justify-center hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
+
 export function OrcaSidebar({
   groups,
   brandHref = "/",
   isPending = false,
   skeletonCount = 4,
-=======
-const navButtonClassName =
-  "h-8 text-[13px] text-sidebar-foreground/75 transition-colors group-data-[collapsible=icon]:justify-center hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
-
-export function AppSidebar({
->>>>>>> b39ecdb (feat(sidebar): add team dropdown menu)
   collapsible = "icon",
   ...props
 }: OrcaSidebarProps) {
   const pathname = usePathname()
-<<<<<<< HEAD
   const { data: session, isPending: sessionPending } = authClient.useSession()
   const hasGroupLabels = groups.some((group) => Boolean(group.title))
-=======
-  const { isMobile, state } = useSidebar()
-  const { data: session, isPending } = authClient.useSession()
->>>>>>> b39ecdb (feat(sidebar): add team dropdown menu)
+  const [openDropdown, setOpenDropdown] = React.useState<
+    string | null | undefined
+  >(undefined)
 
   return (
     <Sidebar collapsible={collapsible} {...props}>
@@ -110,7 +115,6 @@ export function AppSidebar({
         </Link>
       </SidebarHeader>
 
-<<<<<<< HEAD
       <SidebarContent
         className={cn(
           "gap-1 pt-0 pb-1 group-data-[collapsible=icon]:mt-0 group-data-[collapsible=icon]:gap-0.5 group-data-[collapsible=icon]:py-1",
@@ -137,6 +141,68 @@ export function AppSidebar({
               <SidebarGroupContent>
                 <SidebarMenu className="gap-0.5">
                   {group.items.map((item) => {
+                    if (item.items) {
+                      const isActive = item.items.some(
+                        (sub) =>
+                          pathname === sub.href ||
+                          pathname.startsWith(`${sub.href}/`)
+                      )
+
+                      const isOpen =
+                        openDropdown === undefined
+                          ? isActive
+                          : openDropdown === item.title
+
+                      return (
+                        <Collapsible
+                          key={item.title}
+                          open={isOpen}
+                          onOpenChange={(open) =>
+                            setOpenDropdown(open ? item.title : null)
+                          }
+                          className="group/collapsible"
+                          render={<SidebarMenuItem />}
+                        >
+                          <CollapsibleTrigger
+                            render={
+                              <SidebarMenuButton
+                                tooltip={item.title}
+                                className={navButtonClassName}
+                              />
+                            }
+                          >
+                            <item.icon />
+                            <span className="group-data-[collapsible=icon]:hidden">
+                              {item.title}
+                            </span>
+                            <ChevronRight className="ml-auto size-3.5 transition-transform duration-200 group-data-open/collapsible:rotate-90 group-data-[collapsible=icon]:hidden" />
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0">
+                            <SidebarMenuSub className="mr-0 gap-0.5 py-1 pr-0">
+                              {item.items.map((sub) => {
+                                const isSubActive =
+                                  pathname === sub.href ||
+                                  pathname.startsWith(`${sub.href}/`)
+
+                                return (
+                                  <SidebarMenuSubItem key={sub.href}>
+                                    <SidebarMenuSubButton
+                                      render={<Link href={sub.href} />}
+                                      isActive={isSubActive}
+                                      className="h-7 text-[13px] text-sidebar-foreground/75 transition-colors hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-3.5 [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
+                                    >
+                                      {sub.icon ? <sub.icon /> : null}
+                                      <span>{sub.title}</span>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                )
+                              })}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      )
+                    }
+
                     const paths = item.matchPaths ?? [item.href]
                     const isActive = item.exact
                       ? paths.some((p) => pathname === p)
@@ -151,7 +217,8 @@ export function AppSidebar({
                           render={<Link href={item.href} />}
                           isActive={isActive}
                           tooltip={item.title}
-                          className="h-8 text-[13px] text-sidebar-foreground/75 transition-colors group-data-[collapsible=icon]:justify-center hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
+                          onClick={() => setOpenDropdown(null)}
+                          className={navButtonClassName}
                         >
                           <item.icon />
                           <span className="group-data-[collapsible=icon]:hidden">
@@ -166,113 +233,6 @@ export function AppSidebar({
             </SidebarGroup>
           ))
         )}
-=======
-      <SidebarContent className="-mt-2 gap-1 pt-0 pb-1 group-data-[collapsible=icon]:mt-0 group-data-[collapsible=icon]:gap-0.5 group-data-[collapsible=icon]:py-1">
-        {navigation.map((group) => (
-          <SidebarGroup
-            key={group.title}
-            className="py-1 group-data-[collapsible=icon]:py-0 first:pt-0"
-          >
-            <SidebarGroupLabel className="h-7 px-2 text-[11px] font-medium text-muted-foreground group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-7">
-              {group.title}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
-                {group.items.map((item) => {
-                  if (item.items) {
-                    const isActive = item.items.some(
-                      (sub) =>
-                        pathname === sub.href ||
-                        pathname.startsWith(`${sub.href}/`)
-                    )
-
-                    return (
-                      <SidebarMenuItem key={item.title}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <SidebarMenuButton
-                                isActive={isActive}
-                                title={
-                                  state === "collapsed" && !isMobile
-                                    ? item.title
-                                    : undefined
-                                }
-                                className={navButtonClassName}
-                              />
-                            }
-                          >
-                            <item.icon />
-                            <span className="group-data-[collapsible=icon]:hidden">
-                              {item.title}
-                            </span>
-                            <ChevronRight className="ml-auto size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />
-                          </DropdownMenuTrigger>
-
-                          <DropdownMenuContent
-                            className="w-auto min-w-48 rounded-lg text-xs"
-                            side={isMobile ? "bottom" : "right"}
-                            align="start"
-                            sideOffset={6}
-                          >
-                            <DropdownMenuGroup>
-                              <DropdownMenuLabel>
-                                {item.title}
-                              </DropdownMenuLabel>
-                              {item.items.map((sub) => {
-                                const isSubActive =
-                                  pathname === sub.href ||
-                                  pathname.startsWith(`${sub.href}/`)
-
-                                return (
-                                  <DropdownMenuItem
-                                    key={sub.href}
-                                    className={
-                                      isSubActive
-                                        ? "bg-accent font-medium text-accent-foreground text-xs"
-                                        : "text-xs"
-                                    }
-                                    render={<Link href={sub.href} />}
-                                  >
-                                    {sub.icon && (
-                                      <sub.icon className="text-muted-foreground" />
-                                    )}
-                                    {sub.title}
-                                  </DropdownMenuItem>
-                                )
-                              })}
-                            </DropdownMenuGroup>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </SidebarMenuItem>
-                    )
-                  }
-
-                  const isActive =
-                    pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`)
-
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        render={<Link href={item.href} />}
-                        isActive={isActive}
-                        tooltip={item.title}
-                        className={navButtonClassName}
-                      >
-                        <item.icon />
-                        <span className="group-data-[collapsible=icon]:hidden">
-                          {item.title}
-                        </span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
->>>>>>> b39ecdb (feat(sidebar): add team dropdown menu)
       </SidebarContent>
 
       <SidebarFooter>
