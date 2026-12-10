@@ -29,6 +29,9 @@ export const teamRouter = createTRPCRouter({
                 permission: "team.admin",
               },
             },
+            position: 255,
+            description:
+              "The default role for the team owner. This role cannot be modified or deleted.",
           },
         })
 
