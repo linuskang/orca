@@ -26,6 +26,8 @@ export const env = createEnv({
     S3_PRIVATE_BUCKET: z.string(),
     S3_ACCESS_KEY: z.string(),
     S3_SECRET_KEY: z.string(),
+    SECRET_GENERATION_KEY: z.string().min(32),
+    APP_URL: z.url(),
   },
 
   /**

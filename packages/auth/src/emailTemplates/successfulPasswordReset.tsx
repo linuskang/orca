@@ -1,4 +1,4 @@
-import * as React from "react";
+import * as React from "react"
 import {
   Body,
   Container,
@@ -9,7 +9,8 @@ import {
   Preview,
   Section,
   Text,
-} from "react-email";
+  Img,
+} from "react-email"
 
 interface EmailProps {
   name: string
@@ -18,7 +19,6 @@ interface EmailProps {
 }
 
 export function SuccessfulPasswordResetEmail({ name, device, ip }: EmailProps) {
-
   return (
     <Html lang="en">
       <Preview>Your account password has successfully been reset.</Preview>
@@ -27,6 +27,12 @@ export function SuccessfulPasswordResetEmail({ name, device, ip }: EmailProps) {
 
         <Body className="font-sans">
           <Container className="max-w-md">
+            <Img
+              src="https://c.linuskang.au/orca.svg"
+              alt="Orca Logo"
+              width={48}
+              height={48}
+            />
             <Text className="text-sm leading-6 text-zinc-600">Hi {name}.</Text>
 
             <Text className="text-sm leading-6 text-zinc-600">
@@ -41,7 +47,14 @@ export function SuccessfulPasswordResetEmail({ name, device, ip }: EmailProps) {
             </Text>
 
             <Text className="text-sm leading-6 text-zinc-600">
-              If this is unexpected, please review <Link href={`https://google.com`} className="underline font-semibold text-zinc-900">your account security settings</Link> and contact your organisation administrator.
+              If this is unexpected, please review{" "}
+              <Link
+                href={`https://google.com`}
+                className="font-semibold text-zinc-900 underline"
+              >
+                your account security settings
+              </Link>{" "}
+              and contact your organisation administrator.
             </Text>
 
             <Text className="text-sm leading-6 text-zinc-600">
@@ -96,7 +109,7 @@ export function SuccessfulPasswordResetEmail({ name, device, ip }: EmailProps) {
 SuccessfulPasswordResetEmail.PreviewProps = {
   name: "User",
   device: "Chrome 158.0.0",
-  ip: "10.0.0.1"
+  ip: "10.0.0.1",
 }
 
-export default SuccessfulPasswordResetEmail;
+export default SuccessfulPasswordResetEmail

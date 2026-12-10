@@ -9,7 +9,10 @@
     ".": "./src/index.ts",
     "./server": "./src/server.ts",
     "./client": "./src/client.ts",
-    "./permissions": "./src/permissions/index.ts"
+    "./permissions": "./src/permissions/index.ts",
+    "./permissions/server": "./src/permissions/team.ts",
+    "./utilities/email": "./src/utilities/email.ts",
+    "./emailTemplates/*": "./src/emailTemplates/*.tsx"
   },
   "scripts": {
     "lint": "eslint",

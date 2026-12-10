@@ -11,29 +11,10 @@ import {
   Settings,
   Users,
 } from "lucide-react"
-import type { Permission } from "@workspace/auth/permissions"
 
-import type { SidebarNavItem, SidebarNavSubItem } from "@/components/sidebar"
+import type { SidebarNavGroup } from "@/components/sidebar"
 
-export type TeamNavSubItem = SidebarNavSubItem & {
-  permission?: Permission
-}
-
-export type TeamNavItem =
-  | (Extract<SidebarNavItem, { href: string }> & {
-      permission?: Permission
-    })
-  | (Omit<Extract<SidebarNavItem, { items: SidebarNavSubItem[] }>, "items"> & {
-      items: TeamNavSubItem[]
-      permission?: Permission
-    })
-
-export type TeamNavGroup = {
-  title: string
-  items: TeamNavItem[]
-}
-
-export function getTeamNavigation(teamId: string): TeamNavGroup[] {
+export function getTeamNavigation(teamId: string): SidebarNavGroup[] {
   const base = `/team/${teamId}`
 
   return [
@@ -50,7 +31,6 @@ export function getTeamNavigation(teamId: string): TeamNavGroup[] {
           title: "Projects",
           icon: FolderKanban,
           href: `${base}/projects`,
-          permission: "team.projects.read",
         },
       ],
     },
@@ -61,31 +41,26 @@ export function getTeamNavigation(teamId: string): TeamNavGroup[] {
           title: "Servers",
           icon: Server,
           href: `${base}/servers`,
-          permission: "team.resources.read",
         },
         {
           title: "Sources",
           icon: GitBranch,
           href: `${base}/sources`,
-          permission: "team.projects.read",
         },
         {
           title: "Destinations",
           icon: Container,
           href: `${base}/destinations`,
-          permission: "team.resources.read",
         },
         {
           title: "Connections",
           icon: Plug,
           href: `${base}/connections`,
-          permission: "team.resources.read",
         },
         {
           title: "Shared Variables",
           icon: Braces,
           href: `${base}/shared-variables`,
-          permission: "team.projects.edit",
         },
       ],
     },
@@ -95,22 +70,18 @@ export function getTeamNavigation(teamId: string): TeamNavGroup[] {
         {
           title: "Team",
           icon: Users,
-          permission: "team.read",
           items: [
             {
               title: "Members",
               href: `${base}/members`,
-              permission: "team.read",
             },
             {
               title: "Invites",
               href: `${base}/invites`,
-              permission: "team.manage",
             },
             {
               title: "Roles & Permissions",
               href: `${base}/roles`,
-              permission: "team.manage",
             },
           ],
         },
@@ -118,19 +89,16 @@ export function getTeamNavigation(teamId: string): TeamNavGroup[] {
           title: "Notifications",
           icon: Bell,
           href: `${base}/notifications`,
-          permission: "team.edit",
         },
         {
           title: "Keys",
           icon: KeyRound,
           href: `${base}/keys`,
-          permission: "team.manage",
         },
         {
           title: "Settings",
           icon: Settings,
           href: `${base}/settings`,
-          permission: "team.edit",
         },
       ],
     },

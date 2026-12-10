@@ -27,6 +27,7 @@ model User {
   emailNotifications Boolean     @default(true)
   ownedTeams      Team[]       @relation("TeamOwner")
   teamMemberships TeamMember[]
+  sentInvitations TeamInvitation[] @relation("TeamInvitationInviter")
 
   @@map("user")
 }
@@ -42,6 +43,7 @@ model Team {
 
   members     TeamMember[]
   roles       TeamRole[]
+  invitations TeamInvitation[]
 
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
@@ -67,6 +69,31 @@ model TeamMember {
   @@index([roleId, teamId])
 }
 
+model TeamInvitation {
+  id        String   @id @default(cuid())
+
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  email     String
+  roleId    String
+  role      TeamRole @relation(fields: [roleId, teamId], references: [id, teamId], onDelete: Restrict)
+
+  invitedByUserId String
+  invitedBy User @relation("TeamInvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Restrict)
+
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+
+  acceptedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([teamId, email])
+  @@index([email])
+  @@index([token])
+  @@index([teamId, email, expiresAt])
+}
+
 model TeamRole {
   id          String   @id @default(cuid())
 
@@ -78,12 +105,16 @@ model TeamRole {
 
   members     TeamMember[]
   permissions TeamRolePermission[]
+  invitations TeamInvitation[]
+
+  position Int @default(0)
 
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
   @@unique([id, teamId])
   @@unique([teamId, name])
+  @@unique([teamId, position])
 }
 
 model TeamRolePermission {

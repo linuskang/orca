@@ -1,4 +1,4 @@
-import * as React from "react";
+import * as React from "react"
 import {
   Body,
   Button,
@@ -10,7 +10,8 @@ import {
   Preview,
   Section,
   Text,
-} from "react-email";
+  Img,
+} from "react-email"
 
 interface EmailProps {
   url: string
@@ -20,49 +21,63 @@ interface EmailProps {
 }
 
 export function ResetPasswordEmail({ url, name, device, ip }: EmailProps) {
-
   return (
     <Html lang="en">
-      <Preview>We&apos;ve received a request to reset your account password.</Preview>
+      <Preview>
+        We&apos;ve received a request to reset your account password.
+      </Preview>
       <Tailwind>
         <Head />
         <Body className="font-sans">
           <Container className="max-w-md">
-            <Text className="text-sm leading-6 text-zinc-600">
-              Hi {name}.
-            </Text>
+            <Img
+              src="https://c.linuskang.au/orca.svg"
+              alt="Orca Logo"
+              width={48}
+              height={48}
+            />
+            <Text className="text-sm leading-6 text-zinc-600">Hi {name}.</Text>
             <Text className="text-sm leading-6 text-zinc-600">
               We&apos;re writing to let you know that we received a request to
               reset your password for your Orca account from{" "}
               <strong className="font-semibold text-zinc-900">{device}</strong>.
             </Text>
             <Text className="text-sm leading-6 text-zinc-600">
-              IP address: <strong className="font-semibold text-zinc-900">{ip}</strong>
+              IP address:{" "}
+              <strong className="font-semibold text-zinc-900">{ip}</strong>
             </Text>
             <Text className="text-sm leading-6 text-zinc-600">
               If this was you, please click on the button below to reset your
-              password.
+              password.{" "}
             </Text>
 
-            <Section className="my-7 text-center">
-              <Button
-                className="inline-block rounded-md bg-zinc-900 px-6 py-3 text-center text-[14px] font-medium text-white no-underline shadow-sm hover:bg-zinc-800"
-                style={{
-                  backgroundColor: "#18181b",
-                  color: "#ffffff",
-                  textDecoration: "none",
-                  display: "inline-block",
-                  padding: "12px 24px",
-                  borderRadius: "6px",
-                }}
-                href={url}
-              >
-                Reset your password
-              </Button>
-            </Section>
+            <Text className="text-sm leading-6 text-zinc-600">
+              <strong className="font-semibold text-zinc-900">
+                Do not share this link with anyone. Our team will never ask you
+                for this link.
+              </strong>
+            </Text>
+
+            <Button
+              href={url}
+              style={{
+                display: "block",
+                backgroundColor: "#0a0a0a",
+                color: "#ffffff",
+                padding: "14px 20px",
+                fontSize: "14px",
+                fontWeight: "600",
+                textAlign: "center",
+                textDecoration: "none",
+                borderRadius: "0px",
+              }}
+            >
+              Reset your Password
+            </Button>
 
             <Text className="text-sm leading-6 text-zinc-600">
               If you didn&apos;t request this, you can safely ignore this email.
+              Any concerns, please contact your administrator.
             </Text>
             <Text className="text-sm leading-6 text-zinc-600">
               Thanks,
@@ -117,7 +132,7 @@ ResetPasswordEmail.PreviewProps = {
   url: "https://google.com",
   name: "User",
   device: "Chrome 158.0.0",
-  ip: "10.0.0.1"
+  ip: "10.0.0.1",
 }
 
-export default ResetPasswordEmail;
+export default ResetPasswordEmail

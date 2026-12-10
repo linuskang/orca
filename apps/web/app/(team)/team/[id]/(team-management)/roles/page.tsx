@@ -11,7 +11,6 @@ import {
   Trash2,
 } from "lucide-react"
 import { toast } from "sonner"
-import { permissions, type Permission } from "@workspace/auth/permissions"
 
 import { PageBreadcrumb } from "@/components/sidebar/breadcrumb"
 import { Button } from "@workspace/ui/components/button"
@@ -37,7 +36,7 @@ type PlaceholderRole = {
   name: string
   description: string
   isSystem?: boolean
-  permissions: Permission[]
+  permissions: string[]
 }
 
 const INITIAL_ROLES: PlaceholderRole[] = [
@@ -47,58 +46,36 @@ const INITIAL_ROLES: PlaceholderRole[] = [
     description:
       "Full administrative access to the team, projects, and resources.",
     isSystem: true,
-    permissions: Object.keys(permissions) as Permission[],
+    permissions: [],
   },
   {
     id: "admin",
     name: "Admin",
     description:
       "Manage team settings, members, projects, and infrastructure.",
-    permissions: [
-      "team.read",
-      "team.edit",
-      "team.manage",
-      "team.projects.read",
-      "team.projects.edit",
-      "team.projects.manage",
-      "team.resources.read",
-      "team.resources.edit",
-    ],
+    permissions: [],
   },
   {
     id: "developer",
     name: "Developer",
     description:
       "Deploy and manage applications, variables, and view resources.",
-    permissions: [
-      "team.read",
-      "team.projects.read",
-      "team.projects.edit",
-      "team.resources.read",
-    ],
+    permissions: [],
   },
   {
     id: "viewer",
     name: "Viewer",
     description:
       "Read-only access to team overview, projects, and resource metrics.",
-    permissions: [
-      "team.read",
-      "team.projects.read",
-      "team.resources.read",
-    ],
+    permissions: [],
   },
 ]
 
-const ALL_PERMISSIONS = (
-  Object.entries(permissions) as Array<
-    [Permission, (typeof permissions)[Permission]]
-  >
-).map(([key, meta]) => ({
-  key,
-  name: meta.name,
-  description: meta.description,
-}))
+const ALL_PERMISSIONS: Array<{
+  key: string
+  name: string
+  description: string
+}> = []
 
 export default function TeamRolesPage() {
   const params = useParams<{ id: string }>()
@@ -150,7 +127,7 @@ export default function TeamRolesPage() {
       id,
       name: "New Role",
       description: "",
-      permissions: ["team.read"],
+      permissions: [],
     }
     setRoles((prev) => [...prev, newRole])
     setSelectedRoleId(id)
@@ -226,7 +203,7 @@ export default function TeamRolesPage() {
     setDragOverRoleId(null)
   }
 
-  const handleTogglePermission = (key: Permission, checked: boolean) => {
+  const handleTogglePermission = (key: string, checked: boolean) => {
     if (draft.isSystem) return
     setDraft((prev) => ({
       ...prev,
