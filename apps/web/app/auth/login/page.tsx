@@ -47,7 +47,7 @@ export default function Page() {
           autoFill: true,
           fetchOptions: {
             onSuccess() {
-              if (active) router.push("/dashboard")
+              if (active) router.push("/")
             },
           },
         })
