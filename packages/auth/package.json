@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.22",
-    "@better-auth/prisma-adapter": "^1.7.22",
+    "@better-auth/prisma-adapter": "^1.7.30",
     "@workspace/db": "workspace:*",
     "@workspace/env": "workspace:*",
     "better-auth": "^1.7.22",
