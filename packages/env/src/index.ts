@@ -10,6 +10,7 @@ loadDotenv({
   path: path.resolve(process.cwd(), "../../.env"),
 })
 
+// As per https://env.t3.gg/docs/core
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
