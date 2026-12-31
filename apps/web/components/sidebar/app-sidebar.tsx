@@ -14,13 +14,21 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarSeparator,
   SidebarTrigger,
 } from "@workspace/ui/components/sidebar"
 
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuLabel,
 } from "@workspace/ui/components/dropdown-menu"
 
 import {
@@ -45,6 +53,10 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@workspace/ui/components/tooltip"
+
+import { useTheme } from "next-themes"
+import { GithubSVG } from "@/components/icons"
+import { useRouter } from "next/navigation"
 
 export function AppSidebar({ navigation }: { navigation: NavigationItem[] }) {
   const pathname = usePathname()
@@ -96,7 +108,6 @@ export function AppSidebar({ navigation }: { navigation: NavigationItem[] }) {
             <SearchTrigger />
           </div>
         </div>
-        <TeamSelector />
       </SidebarHeader>
       <SidebarContent>
         {navigation.map((item, index) => (
@@ -113,15 +124,21 @@ export function AppSidebar({ navigation }: { navigation: NavigationItem[] }) {
 function NavigationSection({
   item,
   pathname,
+  inCategory = false,
 }: {
   item: NavigationItem
   pathname: string
+  inCategory?: boolean
 }) {
   switch (item.type) {
     case "separator":
-      return <div />
+      return <SidebarSeparator className="mx-2 my-1 w-auto" />
     case "ui":
-      return <>{item.element}</>
+      return inCategory ? (
+        <>{item.element}</>
+      ) : (
+        <div className="px-2">{item.element}</div>
+      )
     case "link": {
       const Icon = item.icon
       return (
@@ -152,6 +169,7 @@ function NavigationSection({
                   key={index}
                   item={child}
                   pathname={pathname}
+                  inCategory
                 />
               ))}
             </SidebarMenu>
@@ -183,11 +201,18 @@ function SearchTrigger() {
 function SidebarAvatar() {
   const { state } = useSidebar()
   const { data: session, isPending } = authClient.useSession()
+  const { theme, setTheme } = useTheme()
+  const router = useRouter()
+
+  async function signOut() {
+    await authClient.signOut()
+    router.push("/auth/login")
+  }
 
   if (isPending) {
     return (
       <div className="flex w-full items-center gap-2.5 py-1.5 pr-2 pl-0.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-        <Skeleton className="size-9 shrink-0 rounded-full" />
+        <Skeleton className="size-9 shrink-0 rounded-lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[collapsible=icon]:hidden">
           <Skeleton className="h-3.5 w-24" />
           <Skeleton className="h-3 w-32" />
@@ -236,7 +261,106 @@ function SidebarAvatar() {
         align="start"
         className="w-56"
       >
-        <h1>hi</h1>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="p-0">
+            <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+              <Avatar className="size-9">
+                <AvatarImage
+                  src={session.user.image || ""}
+                  alt={`${session.user.name}'s Avatar`}
+                />
+                <AvatarFallback>
+                  {session.user.name.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="grid flex-1 text-left text-sm">
+                <span className="truncate font-medium text-primary">
+                  {session.user.name}
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {session.user.email}
+                </span>
+              </div>
+            </div>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={() => router.push("https://orca.linuskang.au")}
+        >
+          <Icons.Home />
+          Home page
+          <Icons.ExternalLink className="ml-auto" />
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => router.push("https://orca.linuskang.au/docs")}
+        >
+          <Icons.BookText />
+          Docs
+          <Icons.ExternalLink className="ml-auto" />
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => router.push("https://github.com/linuskang/orca")}
+        >
+          <GithubSVG />
+          Github
+          <Icons.ExternalLink className="ml-auto" />
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem>
+          <Icons.MessageSquareHeart />
+          Give Feedback
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="flex items-center gap-2">
+            <Icons.Palette />
+            Theme
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-40" sideOffset={10}>
+            <DropdownMenuItem
+              closeOnClick={false}
+              className="flex items-center gap-2"
+              onClick={() => setTheme("system")}
+            >
+              <Icons.Laptop />
+              System
+              {theme === "system" && (
+                <Icons.Check className="ml-auto text-primary" />
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              closeOnClick={false}
+              className="flex items-center gap-2"
+              onClick={() => setTheme("light")}
+            >
+              <Icons.Sun />
+              Light
+              {theme === "light" && (
+                <Icons.Check className="ml-auto text-primary" />
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              closeOnClick={false}
+              className="flex items-center gap-2"
+              onClick={() => setTheme("dark")}
+            >
+              <Icons.Moon />
+              Dark
+              {theme === "dark" && (
+                <Icons.Check className="ml-auto text-primary" />
+              )}
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuItem onClick={() => router.push("/my/settings")}>
+          <Icons.Cog />
+          Settings
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={signOut}>
+          <Icons.LogOut />
+          Sign Out
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

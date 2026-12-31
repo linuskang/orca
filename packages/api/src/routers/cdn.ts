@@ -8,45 +8,6 @@ import { requirePermission } from "../utilities/requirePermission"
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 
 export const cdnRouter = createTRPCRouter({
-  uploadAccountAvatar: protectedProcedure
-    .input(
-      z.object({
-        image: z.string().min(1),
-        contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
-      })
-    )
-    .mutation(async ({ ctx, input }) => {
-      const key = `${ctx.session.user.id}/avatar/${crypto.randomUUID()}`
-
-      const buffer = Buffer.from(input.image, "base64")
-
-      if (buffer.length === 0) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Image data is empty.",
-        })
-      }
-
-      if (buffer.length > MAX_AVATAR_BYTES) {
-        throw new TRPCError({
-          code: "PAYLOAD_TOO_LARGE",
-          message: "Image must be smaller than 5 MB.",
-        })
-      }
-
-      await uploadObject({
-        bucket: "public",
-        key,
-        body: buffer,
-        contentType: input.contentType,
-      })
-
-      const publicBaseUrl = env.S3_PUBLIC_URL.replace(/\/+$/, "")
-
-      return {
-        publicUrl: `${publicBaseUrl}/${key}`,
-      }
-    }),
   uploadTeamAvatar: protectedProcedure
     .input(
       z.object({
