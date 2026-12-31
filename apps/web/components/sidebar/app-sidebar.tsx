@@ -214,11 +214,7 @@ function SidebarAvatar() {
                 alt={`${session.user.name}'s Avatar`}
               />
               <AvatarFallback>
-                {session.user.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join("")}
+                {session.user.name.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
 
