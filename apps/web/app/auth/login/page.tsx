@@ -151,9 +151,17 @@ export default function Page() {
 
               <LoginWithPasswordForm.Item name="password">
                 <div className="flex flex-col gap-1">
-                  <LoginWithPasswordForm.Label>
-                    <span className="text-sm text-primary">Password</span>
-                  </LoginWithPasswordForm.Label>
+                  <div className="flex items-center justify-between">
+                    <LoginWithPasswordForm.Label>
+                      <span className="text-sm text-primary">Password</span>
+                    </LoginWithPasswordForm.Label>
+                    <Link
+                      href="/auth/forgot-password"
+                      className="text-xs text-muted-foreground transition hover:text-primary hover:underline"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
 
                   <LoginWithPasswordForm.Field required>
                     <Input

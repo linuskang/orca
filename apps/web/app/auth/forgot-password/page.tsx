@@ -1,71 +1,84 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
-import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
-import { createForm } from "@workspace/ui/components/form"
-
-import { Card } from "@workspace/ui/components/card"
+import { createForm, useForm } from "@workspace/ui/components/form"
 import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
 
-type RequestResetPasswordFormData = {
+type RequestResetPasswordFormValues = {
   email: string
 }
 
-const RequestResetPasswordForm = createForm<RequestResetPasswordFormData>()
+const RequestResetPasswordForm = createForm<RequestResetPasswordFormValues>()
 
 export default function Page() {
-  const [disabled, setDisabled] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
   const router = useRouter()
 
-  const requestResetPassword = async (d: RequestResetPasswordFormData) => {
-    await authClient.requestPasswordReset(
-      {
-        email: d.email,
-        redirectTo: "/auth/reset-password",
-      },
-      {
-        onRequest: () => {
-          setDisabled(true)
-          setError(null)
-        },
-        onSuccess: () => {
-          toast.success(
-            "If an account with this email exists, a reset link has been sent."
-          )
-          router.push("/auth/login")
-          setDisabled(false)
-        },
-        onError: (ctx) => {
-          setDisabled(false)
-          setError(ctx.error.message)
-        },
-      }
-    )
-  }
+  const requestResetForm = useForm<RequestResetPasswordFormValues>({
+    defaultValues: {
+      email: "",
+    },
+  })
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <Card className="w-full max-w-sm bg-card shadow-md">
-        <div className="rounded-b-xl border-b border-inner-border bg-inner-card p-4">
-          <h1 className="text-xl font-semibold text-foreground">Orca</h1>
-          <p className="mt-1 text-xs text-card-foreground">
-            Enter your email and we&apos;ll send you a secure reset link for
-            your account
+    <main className="min-h-screen bg-secondary-background pt-20">
+      <div className="mx-auto flex max-w-sm flex-col items-start">
+        {/* Logo */}
+        <div className="self-center rounded-xl bg-black p-1">
+          <Image
+            src="/dark-orca-logo.svg"
+            alt="Orca Logo"
+            width={30}
+            height={30}
+          />
+        </div>
+
+        <h1 className="mt-4 self-center text-2xl font-semibold text-primary">
+          Forgot password
+        </h1>
+
+        <div className="flex w-full flex-col">
+          <p className="mx-auto mt-4 text-center text-sm">
+            Enter your email address and we&apos;ll send you a secure link to
+            reset your password.
           </p>
 
-          <div className="mt-4">
-            <RequestResetPasswordForm onSubmit={(d) => requestResetPassword(d)}>
-              <div className="space-y-4">
-                <RequestResetPasswordForm.Item name="email">
+          <RequestResetPasswordForm
+            form={requestResetForm}
+            onSubmit={async (d) => {
+              await authClient.requestPasswordReset(
+                {
+                  email: d.email,
+                  redirectTo: "/auth/reset-password",
+                },
+                {
+                  onSuccess: () => {
+                    toast.success(
+                      "If an account with this email exists, a reset link has been sent."
+                    )
+                    router.push("/auth/login")
+                  },
+                  onError: (ctx) => {
+                    requestResetForm.setError("email", {
+                      message: ctx.error.message,
+                    })
+                  },
+                }
+              )
+            }}
+          >
+            <div className="mt-6 flex flex-col gap-2">
+              <RequestResetPasswordForm.Item name="email">
+                <div className="flex flex-col gap-1">
                   <RequestResetPasswordForm.Label>
-                    Email
+                    <span className="text-sm text-primary">Email address</span>
                   </RequestResetPasswordForm.Label>
+
                   <RequestResetPasswordForm.Field
                     required
                     rules={{
@@ -77,40 +90,43 @@ export default function Page() {
                   >
                     <Input
                       type="email"
+                      autoComplete="email"
                       autoFocus
+                      className="h-11 rounded-full bg-background!"
                       placeholder="you@example.com"
-                      className="text-foreground"
                     />
                   </RequestResetPasswordForm.Field>
-                  <RequestResetPasswordForm.Error className="-mt-2 text-xs text-destructive" />
-                </RequestResetPasswordForm.Item>
 
-                <RequestResetPasswordForm.Submit asChild>
-                  <Button className="w-full" disabled={disabled}>
-                    Send Password Reset Link
-                  </Button>
-                </RequestResetPasswordForm.Submit>
+                  <RequestResetPasswordForm.Error
+                    name="email"
+                    className="text-xs text-destructive"
+                  />
+                </div>
+              </RequestResetPasswordForm.Item>
 
-                {error && (
-                  <p className="text-center text-xs text-destructive">
-                    {error}
-                  </p>
-                )}
-              </div>
-            </RequestResetPasswordForm>
-          </div>
-        </div>
+              <RequestResetPasswordForm.Submit asChild disableWhileSubmitting>
+                <Button
+                  variant="rounded"
+                  size="xl"
+                  className="mt-4 w-full text-base"
+                >
+                  Send reset link
+                </Button>
+              </RequestResetPasswordForm.Submit>
+            </div>
+          </RequestResetPasswordForm>
 
-        <div className="flex flex-col items-center justify-center py-3">
-          <p className="text-xs font-medium text-card-foreground">
+          <p className="mx-auto mt-6 text-center text-sm font-medium text-muted-foreground">
             Remembered your password?{" "}
-            <Link href="/auth/login" className="underline">
+            <Link
+              href="/auth/login"
+              className="text-primary-link transition hover:text-primary-link/80"
+            >
               Sign in
             </Link>
-            .
           </p>
         </div>
-      </Card>
-    </div>
+      </div>
+    </main>
   )
 }

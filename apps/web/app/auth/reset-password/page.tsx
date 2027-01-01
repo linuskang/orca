@@ -1,164 +1,206 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
-import { Suspense, useState } from "react"
+import { Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
-import { createForm } from "@workspace/ui/components/form"
-
-import { Card } from "@workspace/ui/components/card"
+import { createForm, useForm } from "@workspace/ui/components/form"
 import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
 
-type ResetPasswordFormData = {
+type ResetPasswordFormValues = {
   password: string
   confirmPassword: string
 }
 
-const ResetPasswordForm = createForm<ResetPasswordFormData>()
+const ResetPasswordForm = createForm<ResetPasswordFormValues>()
 
 function ResetPasswordContent() {
   const searchParams = useSearchParams()
   const token = searchParams.get("token")
   const errorParam = searchParams.get("error")
-
-  const [disabled, setDisabled] = useState(false)
-  const [error, setError] = useState<string | null>(
-    errorParam ? "This reset link is invalid or has expired." : null
-  )
-
   const router = useRouter()
 
-  const handleResetPassword = async (d: ResetPasswordFormData) => {
-    if (!token) {
-      setError("Reset token is missing or invalid.")
-      return
-    }
+  const resetPasswordForm = useForm<ResetPasswordFormValues>({
+    defaultValues: {
+      password: "",
+      confirmPassword: "",
+    },
+  })
 
-    await authClient.resetPassword(
-      {
-        newPassword: d.password,
-        token,
-      },
-      {
-        onRequest: () => {
-          setDisabled(true)
-          setError(null)
-        },
-        onSuccess: () => {
-          toast.success("Password reset successfully. Please sign in.")
-          router.push("/auth/login")
-          setDisabled(false)
-        },
-        onError: (ctx) => {
-          setDisabled(false)
-          setError(ctx.error.message)
-        },
-      }
-    )
-  }
+  const isInvalidLink = !token || Boolean(errorParam)
 
   return (
-    <Card className="w-full max-w-sm bg-card shadow-md">
-      <div className="rounded-b-xl border-b border-inner-border bg-inner-card p-4">
-        <h1 className="text-xl font-semibold text-foreground">Orca</h1>
-        <p className="mt-1 text-xs text-card-foreground">
-          Enter your new password below
-        </p>
+    <main className="min-h-screen bg-secondary-background pt-20">
+      <div className="mx-auto flex max-w-sm flex-col items-start">
+        {/* Logo */}
+        <div className="self-center rounded-xl bg-black p-1">
+          <Image
+            src="/dark-orca-logo.svg"
+            alt="Orca Logo"
+            width={30}
+            height={30}
+          />
+        </div>
 
-        <div className="mt-4">
-          {!token ? (
-            <div className="space-y-4">
-              <p className="text-center text-xs text-destructive">
+        <h1 className="mt-4 self-center text-2xl font-semibold text-primary">
+          Reset password
+        </h1>
+
+        <div className="flex w-full flex-col">
+          {isInvalidLink ? (
+            <>
+              <p className="mx-auto mt-4 text-center text-sm text-destructive">
                 This reset link is invalid or has expired.
               </p>
+
               <Button
-                className="w-full"
+                type="button"
+                variant="rounded"
+                size="xl"
+                className="mt-6 w-full text-base"
                 onClick={() => router.push("/auth/forgot-password")}
               >
-                Request New Link
+                Request new link
               </Button>
-            </div>
+            </>
           ) : (
-            <ResetPasswordForm onSubmit={handleResetPassword}>
-              <div className="space-y-4">
-                <ResetPasswordForm.Item name="password">
-                  <ResetPasswordForm.Label>
-                    New Password
-                  </ResetPasswordForm.Label>
-                  <ResetPasswordForm.Field
-                    required
-                    rules={{
-                      minLength: {
-                        value: 8,
-                        message: "Password must be at least 8 characters",
+            <>
+              <p className="mx-auto mt-4 text-center text-sm">
+                Enter your new password below.
+              </p>
+
+              <ResetPasswordForm
+                form={resetPasswordForm}
+                onSubmit={async (d) => {
+                  if (d.password !== d.confirmPassword) {
+                    resetPasswordForm.setError("confirmPassword", {
+                      message: "Passwords do not match",
+                    })
+                    return
+                  }
+
+                  await authClient.resetPassword(
+                    {
+                      newPassword: d.password,
+                      token,
+                    },
+                    {
+                      onSuccess: () => {
+                        toast.success(
+                          "Password reset successfully. Please sign in."
+                        )
+                        router.push("/auth/login")
                       },
-                    }}
-                  >
-                    <Input
-                      type="password"
-                      autoFocus
-                      className="text-foreground"
-                    />
-                  </ResetPasswordForm.Field>
-                  <ResetPasswordForm.Error className="-mt-2 text-xs text-destructive" />
-                </ResetPasswordForm.Item>
+                      onError: (ctx) => {
+                        resetPasswordForm.setError("confirmPassword", {
+                          message: ctx.error.message,
+                        })
+                      },
+                    }
+                  )
+                }}
+              >
+                <div className="mt-6 flex flex-col gap-2">
+                  <ResetPasswordForm.Item name="password">
+                    <div className="flex flex-col gap-1">
+                      <ResetPasswordForm.Label>
+                        <span className="text-sm text-primary">
+                          New password
+                        </span>
+                      </ResetPasswordForm.Label>
 
-                <ResetPasswordForm.Item name="confirmPassword">
-                  <ResetPasswordForm.Label>
-                    Confirm Password
-                  </ResetPasswordForm.Label>
-                  <ResetPasswordForm.Field
-                    required
-                    rules={{
-                      validate: (value, formValues) =>
-                        value === formValues.password ||
-                        "Passwords do not match",
-                    }}
-                  >
-                    <Input type="password" className="text-foreground" />
-                  </ResetPasswordForm.Field>
-                  <ResetPasswordForm.Error className="-mt-2 text-xs text-destructive" />
-                </ResetPasswordForm.Item>
+                      <ResetPasswordForm.Field
+                        required
+                        rules={{
+                          minLength: {
+                            value: 8,
+                            message:
+                              "Your password must be at least 8 characters long.",
+                          },
+                        }}
+                      >
+                        <Input
+                          type="password"
+                          autoComplete="new-password"
+                          autoFocus
+                          className="h-11 rounded-full bg-background!"
+                        />
+                      </ResetPasswordForm.Field>
 
-                <ResetPasswordForm.Submit asChild>
-                  <Button className="w-full" disabled={disabled}>
-                    Reset Password
-                  </Button>
-                </ResetPasswordForm.Submit>
+                      <ResetPasswordForm.Error
+                        name="password"
+                        className="text-xs text-destructive"
+                      />
+                    </div>
+                  </ResetPasswordForm.Item>
 
-                {error && (
-                  <p className="text-center text-xs text-destructive">
-                    {error}
-                  </p>
-                )}
-              </div>
-            </ResetPasswordForm>
+                  <ResetPasswordForm.Item name="confirmPassword">
+                    <div className="flex flex-col gap-1">
+                      <ResetPasswordForm.Label>
+                        <span className="text-sm text-primary">
+                          Confirm password
+                        </span>
+                      </ResetPasswordForm.Label>
+
+                      <ResetPasswordForm.Field
+                        required
+                        rules={{
+                          validate: (value, formValues) =>
+                            value === formValues.password ||
+                            "Passwords do not match",
+                        }}
+                      >
+                        <Input
+                          type="password"
+                          autoComplete="new-password"
+                          className="h-11 rounded-full bg-background!"
+                        />
+                      </ResetPasswordForm.Field>
+
+                      <ResetPasswordForm.Error
+                        name="confirmPassword"
+                        className="text-xs text-destructive"
+                      />
+                    </div>
+                  </ResetPasswordForm.Item>
+
+                  <ResetPasswordForm.Submit asChild disableWhileSubmitting>
+                    <Button
+                      variant="rounded"
+                      size="xl"
+                      className="mt-4 w-full text-base"
+                    >
+                      Reset password
+                    </Button>
+                  </ResetPasswordForm.Submit>
+                </div>
+              </ResetPasswordForm>
+            </>
           )}
+
+          <p className="mx-auto mt-6 text-center text-sm font-medium text-muted-foreground">
+            Remembered your password?{" "}
+            <Link
+              href="/auth/login"
+              className="text-primary-link transition hover:text-primary-link/80"
+            >
+              Sign in
+            </Link>
+          </p>
         </div>
       </div>
-
-      <div className="flex flex-col items-center justify-center py-3">
-        <p className="text-xs font-medium text-card-foreground">
-          Remember your password?{" "}
-          <Link href="/auth/login" className="underline">
-            Sign in
-          </Link>
-          .
-        </p>
-      </div>
-    </Card>
+    </main>
   )
 }
 
 export default function Page() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <Suspense fallback={null}>
-        <ResetPasswordContent />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <ResetPasswordContent />
+    </Suspense>
   )
 }
