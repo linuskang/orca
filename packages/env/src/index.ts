@@ -33,6 +33,8 @@ export const env = createEnv({
     GITHUB_CLIENT_SECRET: z.string(),
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),
+    CLOUDFLARE_CLIENT_ID: z.string(),
+    CLOUDFLARE_CLIENT_SECRET: z.string(),
   },
 
   /**

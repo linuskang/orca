@@ -97,6 +97,18 @@ export const auth = betterAuth({
       clientId: env.GOOGLE_CLIENT_ID,
       clientSecret: env.GOOGLE_CLIENT_SECRET,
     },
+    cloudflare: {
+      clientId: env.CLOUDFLARE_CLIENT_ID,
+      clientSecret: env.CLOUDFLARE_CLIENT_SECRET,
+    },
+  },
+
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["github", "google", "cloudflare"],
+      allowDifferentEmails: true,
+    },
   },
 
   emailVerification: {

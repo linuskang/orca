@@ -9,7 +9,7 @@ import { toast } from "sonner"
 import { useQueryClient, useMutation } from "@tanstack/react-query"
 
 import * as Icons from "lucide-react"
-import { GoogleSVG, GithubSVG } from "@/components/icons"
+import * as BrandIcons from "@/components/icons"
 
 import {
   Card,
@@ -83,6 +83,9 @@ export default function Page() {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
   const [addPasswordOpen, setAddPasswordOpen] = useState(false)
   const [unlinkPasswordOpen, setUnlinkPasswordOpen] = useState(false)
+  const [googleDisabled, setGoogleDisabled] = useState(false)
+  const [cloudflareDisabled, setCloudflareDisabled] = useState(false)
+  const [githubDisabled, setGithubDisabled] = useState(false)
   const [unlinkingPassword, setUnlinkingPassword] = useState(false)
   const [deletePasskeyOpen, setDeletePasskeyOpen] = useState(false)
   const [passkeyToDelete, setPasskeyToDelete] = useState<{
@@ -102,6 +105,12 @@ export default function Page() {
   const [createdPasskeyId, setCreatedPasskeyId] = useState<string | null>(null)
   const [newPasskeyName, setNewPasskeyName] = useState("")
   const [savingPasskeyName, setSavingPasskeyName] = useState(false)
+  const [unlinkProviderOpen, setUnlinkProviderOpen] = useState(false)
+  const [providerToUnlink, setProviderToUnlink] = useState<{
+    id: string
+    label: string
+  } | null>(null)
+  const [unlinkingProvider, setUnlinkingProvider] = useState(false)
   const { data: session, isPending, refetch } = authClient.useSession()
   const { data: accounts } = useQuery({
     queryKey: ["auth", "accounts"],
@@ -232,6 +241,11 @@ export default function Page() {
 
   if (!session) return null
 
+  // OAuth clients
+  const googleClient = accounts?.find((a) => a.providerId === "google")
+  const githubClient = accounts?.find((a) => a.providerId === "github")
+  const cloudflareClient = accounts?.find((a) => a.providerId === "cloudflare")
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-8">
       <h1 className="text-3xl font-semibold text-primary">Authentication</h1>
@@ -244,6 +258,7 @@ export default function Page() {
           </CardDescription>
         </CardHeader>
         <CardContent className="divide-y divide-border px-0">
+          {/* Password */}
           <div className="flex w-full items-center justify-between gap-4 px-4 py-4">
             <div className="flex items-center gap-3">
               <Icons.LockKeyholeIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -625,6 +640,8 @@ export default function Page() {
               )}
             </div>
           </div>
+
+          {/* Passkeys */}
           <Collapsible>
             <div className="flex w-full items-center justify-between gap-4 px-4 py-4">
               <div className="flex items-center gap-3">
@@ -954,7 +971,6 @@ export default function Page() {
               </CollapsibleContent>
             )}
           </Collapsible>
-
           <Dialog
             open={renamePasskeyOpen}
             onOpenChange={setRenamePasskeyOpen}
@@ -1038,7 +1054,6 @@ export default function Page() {
               </RenamePasskeyForm>
             </DialogContent>
           </Dialog>
-
           <Dialog
             open={deletePasskeyOpen}
             onOpenChange={(open) => {
@@ -1112,55 +1127,240 @@ export default function Page() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+
+          {/* OAuth clients */}
+
+          {/* Google */}
           <div className="flex w-full items-center justify-between gap-4 px-4 py-4">
             <div className="flex items-center gap-3">
-              <GoogleSVG className="size-5 shrink-0" />
+              <BrandIcons.GoogleSVG className="size-5 shrink-0" />
               <div>
                 <span className="shrink-0 text-sm text-primary">Google</span>
                 <p className="text-xs">
-                  {hasPassword ? "email@google.com" : "Not linked"}
+                  {googleClient ? "Linked" : "Not linked"}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              {hasPassword ? (
-                <Button variant="secondary" size="lg" className="rounded-full">
-                  Disconnect
+              {googleClient ? (
+                <Button
+                  variant="destructive"
+                  size="lg"
+                  className="rounded-full"
+                  onClick={() => {
+                    setProviderToUnlink({
+                      id: googleClient.id,
+                      label: "Google",
+                    })
+                    setUnlinkProviderOpen(true)
+                  }}
+                >
+                  Unlink account
                 </Button>
               ) : (
-                <Button variant="rounded" size="lg">
-                  Add
+                <Button
+                  variant="rounded"
+                  size="lg"
+                  disabled={googleDisabled}
+                  onClick={async () => {
+                    setGoogleDisabled(true)
+
+                    await authClient.linkSocial({
+                      provider: "google",
+                      callbackURL: "/my/settings/auth",
+                    })
+                  }}
+                >
+                  Link account
                 </Button>
               )}
             </div>
           </div>
+
+          {/* Github */}
           <div className="flex w-full items-center justify-between gap-4 px-4 py-4">
             <div className="flex items-center gap-3">
-              <GithubSVG className="size-5 shrink-0" />
+              <BrandIcons.GithubSVG className="size-5 shrink-0" />
               <div>
                 <span className="shrink-0 text-sm text-primary">Github</span>
                 <p className="text-xs">
-                  {hasPassword ? "githubusername" : "Not linked"}
+                  {githubClient ? "Linked" : "Not linked"}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              {hasPassword ? (
-                <Button variant="secondary" size="lg" className="rounded-full">
-                  Disconnect
+              {githubClient ? (
+                <Button
+                  variant="destructive"
+                  size="lg"
+                  className="rounded-full"
+                  onClick={() => {
+                    setProviderToUnlink({
+                      id: githubClient.id,
+                      label: "GitHub",
+                    })
+                    setUnlinkProviderOpen(true)
+                  }}
+                >
+                  Unlink account
                 </Button>
               ) : (
-                <Button variant="rounded" size="lg">
-                  Add
+                <Button
+                  variant="rounded"
+                  size="lg"
+                  disabled={githubDisabled}
+                  onClick={async () => {
+                    setGithubDisabled(true)
+
+                    await authClient.linkSocial({
+                      provider: "github",
+                      callbackURL: "/my/settings/auth",
+                    })
+                  }}
+                >
+                  Link account
                 </Button>
               )}
             </div>
           </div>
+
+          {/* Cloudflare */}
+          <div className="flex w-full items-center justify-between gap-4 px-4 py-4">
+            <div className="flex items-center gap-3">
+              <BrandIcons.CloudflareSVG className="size-5 shrink-0" />
+              <div>
+                <span className="shrink-0 text-sm text-primary">
+                  Cloudflare
+                </span>
+                <p className="text-xs">
+                  {cloudflareClient ? "Linked" : "Not linked"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {cloudflareClient ? (
+                <Button
+                  variant="destructive"
+                  size="lg"
+                  className="rounded-full"
+                  onClick={() => {
+                    setProviderToUnlink({
+                      id: cloudflareClient.id,
+                      label: "Cloudflare",
+                    })
+                    setUnlinkProviderOpen(true)
+                  }}
+                >
+                  Unlink account
+                </Button>
+              ) : (
+                <Button
+                  variant="rounded"
+                  size="lg"
+                  disabled={cloudflareDisabled}
+                  onClick={async () => {
+                    setCloudflareDisabled(true)
+
+                    await authClient.linkSocial({
+                      provider: "cloudflare",
+                      callbackURL: "/my/settings/auth",
+                    })
+                  }}
+                >
+                  Link account
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <Dialog
+            open={unlinkProviderOpen}
+            onOpenChange={(open) => {
+              if (!unlinkingProvider) setUnlinkProviderOpen(open)
+            }}
+            onOpenChangeComplete={(open) => {
+              if (!open) setProviderToUnlink(null)
+            }}
+          >
+            <DialogContent className="sm:max-w-md" showCloseButton={false}>
+              <DialogHeader>
+                <DialogTitle>
+                  Unlink {providerToUnlink?.label ?? "Account"}
+                </DialogTitle>
+                <DialogDescription>
+                  Are you sure you want to unlink your{" "}
+                  <span className="font-medium text-foreground">
+                    {providerToUnlink?.label ?? "OAuth"}
+                  </span>{" "}
+                  account? You will no longer be able to sign in with{" "}
+                  {providerToUnlink?.label ?? "this provider"}, and you&apos;ll
+                  need another sign-in method to access your account.
+                </DialogDescription>
+              </DialogHeader>
+
+              <DialogFooter className="mt-4 grid grid-cols-2 gap-2">
+                <DialogClose
+                  render={
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="xl"
+                      className="w-full rounded-full"
+                      disabled={unlinkingProvider}
+                    >
+                      Cancel
+                    </Button>
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="xl"
+                  className="w-full rounded-full"
+                  disabled={unlinkingProvider}
+                  onClick={async () => {
+                    if (!providerToUnlink) return
+                    setUnlinkingProvider(true)
+                    try {
+                      const { error } = await authClient.unlinkAccount({
+                        accountId: providerToUnlink.id,
+                      })
+
+                      if (error) {
+                        toast.error(
+                          error.message ??
+                            "Something went wrong. Is this your last sign-in method?"
+                        )
+                        return
+                      }
+
+                      await queryClient.invalidateQueries({
+                        queryKey: ["auth", "accounts"],
+                      })
+                      setUnlinkProviderOpen(false)
+                      toast.success(
+                        `${providerToUnlink.label} account unlinked.`
+                      )
+                    } finally {
+                      setUnlinkingProvider(false)
+                    }
+                  }}
+                >
+                  {unlinkingProvider && (
+                    <Icons.Loader2 className="animate-spin" />
+                  )}
+                  Confirm
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </CardContent>
       </Card>
 
+      {/* 2FA TOTP */}
       <Card className="w-full gap-0 rounded-4xl py-0">
         <CardHeader className="flex flex-row items-center justify-between border-b py-4">
           <div>
