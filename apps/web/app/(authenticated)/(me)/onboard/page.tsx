@@ -92,8 +92,8 @@ export default function Page() {
       <p className="text-foreground">
         I have a lot more planned for this project, including support for
         kubernetes, a plugins marketplace, built-in backups, alerting &
-        notifications, a PWA, app templates & blueprints for one-click
-        deployments, among other things.
+        notifications, a PWA, mcp, oauth server, custom oauth clients, app
+        templates & blueprints for one-click deployments, among other things.
       </p>
 
       <p className="text-foreground">
