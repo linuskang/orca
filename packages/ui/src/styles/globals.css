@@ -16,6 +16,9 @@
     --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-secondary-background: var(--secondary-background);
+    --color-blue: var(--blue);
+    --color-primary-link: var(--primary-link);
     --color-sidebar: var(--sidebar);
     --color-destructive-foreground: var(--destructive-foreground);
     --color-warning-foreground: var(--warning-foreground);
@@ -105,8 +108,11 @@
 
 .dark {
     --background: oklch(0.179 0.004 286);
+    --secondary-background: oklch(0.213 0.004 264.5);
     --foreground: oklch(0.88 0 0);
     --card: oklch(0.179 0.004 286);
+    --blue: oklch(0.61 0.174 254.1);
+    --primary-link: oklch(0.766 0.122 248.4);
     --card-foreground: oklch(0.708 0 0);
     --popover: oklch(0.179 0.004 286);
     --popover-foreground: oklch(0.92 0.004 248.1);

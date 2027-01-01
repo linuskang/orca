@@ -8,6 +8,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        primary: "bg-blue text-primary hover:bg-blue/80",
         rounded:
           "rounded-full bg-primary text-primary-foreground hover:bg-primary/80",
         sidebarGhost:
