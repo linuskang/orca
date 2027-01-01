@@ -68,7 +68,7 @@ export const accountNavigation: NavigationItem[] = [
 export const settingsNavigation: NavigationItem[] = [
   {
     type: "ui",
-    element: <BackButton onClick={() => history.back()} />,
+    element: <BackButton onClick={() => (window.location.href = "/")} />,
   },
   {
     type: "separator",
@@ -88,19 +88,19 @@ export const settingsNavigation: NavigationItem[] = [
         type: "link",
         name: "Authentication",
         icon: Icons.LockKeyholeIcon,
-        href: "/my/auth",
+        href: "/my/settings/auth",
       },
       {
         type: "link",
         name: "Security Activity",
         icon: Icons.Logs,
-        href: "/my/security-activity",
+        href: "/my/settings/security-activity",
       },
       {
         type: "link",
         name: "Advanced",
         icon: Icons.Cog,
-        href: "/my/advanced-settings",
+        href: "/my/settings/advanced-settings",
       },
     ],
   },

@@ -29,6 +29,10 @@ export const env = createEnv({
     S3_SECRET_KEY: z.string(),
     SECRET_GENERATION_KEY: z.string().min(32),
     APP_URL: z.url(),
+    GITHUB_CLIENT_ID: z.string(),
+    GITHUB_CLIENT_SECRET: z.string(),
+    GOOGLE_CLIENT_ID: z.string(),
+    GOOGLE_CLIENT_SECRET: z.string(),
   },
 
   /**

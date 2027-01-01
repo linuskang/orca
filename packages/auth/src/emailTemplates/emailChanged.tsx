@@ -3,14 +3,13 @@ import {
   Body,
   Container,
   Tailwind,
-  Head,
   Link,
   Html,
   Preview,
   Section,
   Text,
-  Img,
 } from "react-email"
+import { EmailLogo, EmailThemeHead } from "../utilities/email-logo"
 
 interface EmailProps {
   name: string
@@ -24,16 +23,11 @@ export function EmailChangedEmail({ name, newEmail, device, ip }: EmailProps) {
     <Html lang="en">
       <Preview>Your Orca account email address has been changed.</Preview>
       <Tailwind>
-        <Head />
+        <EmailThemeHead />
 
         <Body className="font-sans">
           <Container className="max-w-md">
-            <Img
-              src="https://c.linuskang.au/orca.svg"
-              alt="Orca Logo"
-              width={48}
-              height={48}
-            />
+            <EmailLogo />
             <Text className="text-sm leading-6 text-zinc-600">Hi {name}.</Text>
 
             <Text className="text-sm leading-6 text-zinc-600">

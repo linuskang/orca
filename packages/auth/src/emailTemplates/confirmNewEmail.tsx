@@ -4,14 +4,13 @@ import {
   Button,
   Container,
   Tailwind,
-  Head,
   Link,
   Html,
   Preview,
   Section,
   Text,
-  Img,
 } from "react-email"
+import { EmailLogo, EmailThemeHead } from "../utilities/email-logo"
 
 interface EmailProps {
   url: string
@@ -26,15 +25,10 @@ export function ConfirmNewEmail({ url, newEmail, name }: EmailProps) {
         We&apos;ve received a request to change your email address.
       </Preview>
       <Tailwind>
-        <Head />
+        <EmailThemeHead />
         <Body className="font-sans">
           <Container className="max-w-md">
-            <Img
-              src="https://c.linuskang.au/orca.svg"
-              alt="Orca Logo"
-              width={48}
-              height={48}
-            />
+            <EmailLogo />
             <Text className="text-sm leading-6 text-zinc-600">Hi {name}.</Text>
             <Text className="text-sm leading-6 text-zinc-600">
               We&apos;re writing to let you know that we received a request to

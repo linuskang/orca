@@ -3,14 +3,13 @@ import {
   Button,
   Container,
   Tailwind,
-  Head,
   Link,
   Html,
   Preview,
   Section,
   Text,
-  Img,
 } from "react-email"
+import { EmailLogo, EmailThemeHead } from "../utilities/email-logo"
 
 interface EmailProps {
   teamName: string
@@ -31,16 +30,11 @@ export function TeamInviteEmail({
     <Html lang="en">
       <Preview>You&apos;ve been invited to join {teamName}</Preview>
       <Tailwind>
-        <Head />
+        <EmailThemeHead />
 
         <Body className="font-sans">
           <Container className="max-w-md">
-            <Img
-              src="https://c.linuskang.au/orca.svg"
-              alt="Orca Logo"
-              width={48}
-              height={48}
-            />
+            <EmailLogo />
             <Text className="text-sm leading-6 text-zinc-600">
               Hello, {email}.
             </Text>

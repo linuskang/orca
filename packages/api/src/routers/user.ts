@@ -3,6 +3,7 @@ import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc"
 import { deleteObject, uploadObject } from "@workspace/s3"
 import { env } from "@workspace/env"
 import { TRPCError } from "@trpc/server"
+import { auth } from "@workspace/auth/server"
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 
@@ -101,6 +102,34 @@ export const userRouter = createTRPCRouter({
             members: true,
           },
         },
+      },
+    })
+  }),
+  setPassword: protectedProcedure // function available on server side only, so helper function.
+    .input(z.object({ password: z.string().min(8) }))
+    .mutation(async ({ ctx, input }) => {
+      await auth.api.setPassword({
+        body: {
+          newPassword: input.password,
+        },
+        headers: ctx.headers,
+      })
+    }),
+  listPasskeys: protectedProcedure.query(async ({ ctx }) => {
+    // same as above (lastUsed and updatedAt are custom fields I added, and better auth doesn't currently support custom passkey fields, so helper function is needed.)
+    // if in the future they add it, this function will be replaced.
+    return await ctx.prisma.passkey.findMany({
+      where: {
+        userId: ctx.session.user.id,
+      },
+      orderBy: {
+        lastUsed: "desc",
+      },
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        lastUsed: true,
       },
     })
   }),
