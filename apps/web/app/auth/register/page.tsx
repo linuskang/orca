@@ -1,93 +1,116 @@
 "use client"
 
-import Link from "next/link"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { toast } from "sonner"
-
 import { authClient } from "@/lib/auth-client"
-import { createForm } from "@workspace/ui/components/form"
+import { useRouter } from "next/navigation"
 
-import { Card } from "@workspace/ui/components/card"
+import Image from "next/image"
+import Link from "next/link"
+
+import { createForm, useForm } from "@workspace/ui/components/form"
 import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+import { Separator } from "@workspace/ui/components/separator"
 
-type SignupFormData = {
+import * as BrandIcons from "@/components/icons"
+
+type RegisterFormValues = {
   name: string
   email: string
   password: string
+  confirmPassword: string
 }
 
-const SignupForm = createForm<SignupFormData>()
+const RegisterForm = createForm<RegisterFormValues>()
 
 export default function Page() {
-  const [signUpDisabled, setSignUpDisabled] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
   const router = useRouter()
 
-  const signUp = async (d: SignupFormData) => {
-    await authClient.signUp.email(
-      {
-        name: d.name,
-        email: d.email,
-        password: d.password,
-      },
-      {
-        onRequest: () => {
-          setSignUpDisabled(true)
-          setError(null)
-        },
-        onSuccess: () => {
-          toast.success(
-            "Account created successfully! Please log in to continue."
-          )
-          router.push("/auth/login")
-          setSignUpDisabled(false)
-        },
-        onError: (ctx) => {
-          setSignUpDisabled(false)
-          setError(ctx.error.message)
-        },
-      }
-    )
-  }
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <Card className="w-full max-w-sm bg-card shadow-md">
-        <div className="rounded-b-xl border-b border-inner-border bg-inner-card p-4">
-          <h1 className="text-xl font-semibold text-foreground">Orca</h1>
-          <p className="mt-1 text-xs text-card-foreground">
-            Create an account to get started
-          </p>
+  const registerForm = useForm<RegisterFormValues>({
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    },
+  })
 
-          <div className="mt-4">
-            <SignupForm onSubmit={(d) => signUp(d)}>
-              <div className="space-y-4">
-                <SignupForm.Item name="name">
-                  <SignupForm.Label>Name</SignupForm.Label>
-                  <SignupForm.Field
-                    required
-                    rules={{
-                      minLength: {
-                        value: 2,
-                        message: "Name must be at least 2 characters",
-                      },
-                    }}
-                  >
+  return (
+    <main className="min-h-screen bg-secondary-background pt-20 pb-12">
+      <div className="mx-auto flex max-w-sm flex-col items-start">
+        {/* Logo */}
+        <div className="self-center rounded-xl bg-black p-1">
+          <Image
+            src="/dark-orca-logo.svg"
+            alt="Orca Logo"
+            width={30}
+            height={30}
+          />
+        </div>
+
+        <h1 className="mt-4 self-center text-2xl font-semibold text-primary">
+          Create your Orca account
+        </h1>
+
+        <div className="w-full">
+          <RegisterForm
+            form={registerForm}
+            onSubmit={async (d) => {
+              if (d.password !== d.confirmPassword) {
+                registerForm.setError("confirmPassword", {
+                  message: "Passwords do not match",
+                })
+                return
+              }
+
+              await authClient.signUp.email(
+                {
+                  name: d.name.trim(),
+                  email: d.email,
+                  password: d.password,
+                },
+                {
+                  onSuccess: () => {
+                    router.push("/onboard")
+                  },
+                  onError: (ctx) => {
+                    registerForm.setError("confirmPassword", {
+                      message: ctx.error.message,
+                    })
+                  },
+                }
+              )
+            }}
+          >
+            <div className="mt-4 flex flex-col gap-2">
+              <RegisterForm.Item name="name">
+                <div className="flex flex-col gap-1">
+                  <RegisterForm.Label>
+                    <span className="text-sm text-primary">Name</span>
+                  </RegisterForm.Label>
+
+                  <RegisterForm.Field required>
                     <Input
                       type="text"
-                      autoFocus
-                      placeholder="John Doe"
-                      className="text-foreground"
+                      autoComplete="name"
+                      className="h-11 rounded-full bg-background!"
+                      placeholder="Your name"
                     />
-                  </SignupForm.Field>
-                  <SignupForm.Error className="-mt-2 text-xs text-destructive" />
-                </SignupForm.Item>
-                <SignupForm.Item name="email">
-                  <SignupForm.Label>Email</SignupForm.Label>
-                  <SignupForm.Field
+                  </RegisterForm.Field>
+
+                  <RegisterForm.Error
+                    name="name"
+                    className="text-xs text-destructive"
+                  />
+                </div>
+              </RegisterForm.Item>
+
+              <RegisterForm.Item name="email">
+                <div className="flex flex-col gap-1">
+                  <RegisterForm.Label>
+                    <span className="text-sm text-primary">Email address</span>
+                  </RegisterForm.Label>
+
+                  <RegisterForm.Field
                     required
                     rules={{
                       pattern: {
@@ -98,48 +121,164 @@ export default function Page() {
                   >
                     <Input
                       type="email"
-                      autoFocus
+                      autoComplete="email"
+                      className="h-11 rounded-full bg-background!"
                       placeholder="you@example.com"
-                      className="text-foreground"
                     />
-                  </SignupForm.Field>
-                  <SignupForm.Error className="-mt-2 text-xs text-destructive" />
-                </SignupForm.Item>
+                  </RegisterForm.Field>
 
-                <SignupForm.Item name="password">
-                  <SignupForm.Label>Password</SignupForm.Label>
-                  <SignupForm.Field required>
-                    <Input type="password" className="text-foreground" />
-                  </SignupForm.Field>
-                  <SignupForm.Error className="-mt-2 text-xs text-destructive" />
-                </SignupForm.Item>
+                  <RegisterForm.Error
+                    name="email"
+                    className="text-xs text-destructive"
+                  />
+                </div>
+              </RegisterForm.Item>
 
-                <SignupForm.Submit asChild>
-                  <Button className="w-full" disabled={signUpDisabled}>
-                    Create Account
-                  </Button>
-                </SignupForm.Submit>
+              <RegisterForm.Item name="password">
+                <div className="flex flex-col gap-1">
+                  <RegisterForm.Label>
+                    <span className="text-sm text-primary">Password</span>
+                  </RegisterForm.Label>
 
-                {error && (
-                  <p className="text-center text-xs text-destructive">
-                    {error}
-                  </p>
-                )}
-              </div>
-            </SignupForm>
+                  <RegisterForm.Field
+                    required
+                    rules={{
+                      minLength: {
+                        value: 8,
+                        message:
+                          "Your password must be at least 8 characters long.",
+                      },
+                    }}
+                  >
+                    <Input
+                      type="password"
+                      autoComplete="new-password"
+                      className="h-11 rounded-full bg-background!"
+                    />
+                  </RegisterForm.Field>
+
+                  <RegisterForm.Error
+                    name="password"
+                    className="text-xs text-destructive"
+                  />
+                </div>
+              </RegisterForm.Item>
+
+              <RegisterForm.Item name="confirmPassword">
+                <div className="flex flex-col gap-1">
+                  <RegisterForm.Label>
+                    <span className="text-sm text-primary">
+                      Confirm password
+                    </span>
+                  </RegisterForm.Label>
+
+                  <RegisterForm.Field
+                    required
+                    rules={{
+                      validate: (value, formValues) =>
+                        value === formValues.password ||
+                        "Passwords do not match",
+                    }}
+                  >
+                    <Input
+                      type="password"
+                      autoComplete="new-password"
+                      className="h-11 rounded-full bg-background!"
+                    />
+                  </RegisterForm.Field>
+
+                  <RegisterForm.Error
+                    name="confirmPassword"
+                    className="text-xs text-destructive"
+                  />
+                </div>
+              </RegisterForm.Item>
+
+              <RegisterForm.Submit asChild disableWhileSubmitting>
+                <Button
+                  variant="primary"
+                  size="xl"
+                  className="mt-4 w-full rounded-full text-base"
+                >
+                  Create account
+                </Button>
+              </RegisterForm.Submit>
+            </div>
+          </RegisterForm>
+
+          <Separator className="my-6" />
+
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="outline"
+              size="xl"
+              className="w-full gap-2 rounded-full bg-secondary-background text-base hover:bg-border! dark:hover:bg-secondary-background/80"
+              onClick={async () => {
+                await authClient.signIn.social({
+                  provider: "google",
+                  // errorCallbackURL
+                  newUserCallbackURL: "/onboard",
+                })
+              }}
+            >
+              <BrandIcons.GoogleSVG />
+              Continue with Google
+            </Button>
+            <Button
+              variant="outline"
+              size="xl"
+              className="w-full gap-2 rounded-full bg-secondary-background text-base hover:bg-border! dark:hover:bg-secondary-background/80"
+              onClick={async () => {
+                await authClient.signIn.social({
+                  provider: "github",
+                  // errorCallbackURL
+                  newUserCallbackURL: "/onboard",
+                })
+              }}
+            >
+              <BrandIcons.GithubSVG />
+              Continue with Github
+            </Button>
+            <Button
+              variant="outline"
+              size="xl"
+              className="w-full gap-2 rounded-full bg-secondary-background text-base hover:bg-border! dark:hover:bg-secondary-background/80"
+              onClick={async () => {
+                await authClient.signIn.social({
+                  provider: "cloudflare",
+                  // errorCallbackURL
+                  newUserCallbackURL: "/onboard",
+                })
+              }}
+            >
+              <BrandIcons.CloudflareSVG />
+              Continue with Cloudflare
+            </Button>
           </div>
-        </div>
 
-        <div className="flex flex-col items-center justify-center py-3">
-          <p className="text-xs font-medium text-card-foreground">
-            Already have an account?{" "}
-            <Link href="/auth/login" className="underline">
-              Sign in
+          <p className="mx-auto mt-6 max-w-2xs text-center text-xs text-muted-foreground">
+            By creating an account, you agree to the{" "}
+            <Link href="/terms" className="underline hover:no-underline">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline hover:no-underline">
+              Privacy Policy
             </Link>
             .
           </p>
+
+          <p className="mx-auto mt-4 text-center text-sm font-medium text-muted-foreground">
+            Already have an account?{" "}
+            <Link
+              href="/auth/login"
+              className="text-primary-link transition hover:text-primary-link/80"
+            >
+              Sign in
+            </Link>
+          </p>
         </div>
-      </Card>
-    </div>
+      </div>
+    </main>
   )
 }
