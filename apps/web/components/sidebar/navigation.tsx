@@ -100,7 +100,7 @@ export const settingsNavigation: NavigationItem[] = [
         type: "link",
         name: "Advanced",
         icon: Icons.Cog,
-        href: "/my/settings/advanced-settings",
+        href: "/my/settings/advanced",
       },
     ],
   },

@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
 import { admin, twoFactor } from "better-auth/plugins"
 import { getAuthenticatorName, passkey } from "@better-auth/passkey"
-import { createAuthMiddleware } from "better-auth/api"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 
 import { prisma } from "@workspace/db"
 import { env } from "@workspace/env"
@@ -30,6 +30,25 @@ export const auth = betterAuth({
   user: {
     changeEmail: {
       enabled: true,
+    },
+    deleteUser: {
+      enabled: true,
+      beforeDelete: async (user) => {
+        const ownedTeamCount = await prisma.team.count({
+          where: { ownerId: user.id },
+        })
+
+        if (ownedTeamCount > 0) {
+          throw new APIError("BAD_REQUEST", {
+            message:
+              "You must assign another owner to your teams or delete them before deleting your account.",
+          })
+        }
+
+        await prisma.teamInvitation.deleteMany({
+          where: { invitedByUserId: user.id },
+        })
+      },
     },
     additionalFields: {
       emailNotifications: {
