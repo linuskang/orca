@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { authClient } from "@/lib/auth-client"
+import { isPasskeyCancelledError } from "@/lib/security"
 import { useTRPC } from "@/trpc/client"
 import { toast } from "sonner"
 import { useQueryClient, useMutation } from "@tanstack/react-query"
@@ -69,6 +70,8 @@ type RenamePasskeyFormValues = {
   name: string
 }
 
+type AddPasskeyStep = "info" | "register" | "name" | "done"
+
 const AddPwdForm = createForm<AddPwdFormValues>()
 const ChangePwdForm = createForm<ChangePwdFormValues>()
 const RenamePasskeyForm = createForm<RenamePasskeyFormValues>()
@@ -92,6 +95,13 @@ export default function Page() {
     id: string
     name?: string | null
   } | null>(null)
+  const [addPasskeyOpen, setAddPasskeyOpen] = useState(false)
+  const [addPasskeyStep, setAddPasskeyStep] = useState<AddPasskeyStep>("info")
+  const [addingPasskey, setAddingPasskey] = useState(false)
+  const [addPasskeyError, setAddPasskeyError] = useState<string | null>(null)
+  const [createdPasskeyId, setCreatedPasskeyId] = useState<string | null>(null)
+  const [newPasskeyName, setNewPasskeyName] = useState("")
+  const [savingPasskeyName, setSavingPasskeyName] = useState(false)
   const { data: session, isPending, refetch } = authClient.useSession()
   const { data: accounts } = useQuery({
     queryKey: ["auth", "accounts"],
@@ -134,6 +144,83 @@ export default function Page() {
     refetchOnMount: "always",
   })
   const passkeyCount = passkeys?.length ?? 0
+
+  const resetAddPasskey = () => {
+    setAddPasskeyStep("info")
+    setAddingPasskey(false)
+    setAddPasskeyError(null)
+    setCreatedPasskeyId(null)
+    setNewPasskeyName("")
+    setSavingPasskeyName(false)
+  }
+
+  const handleRegisterPasskey = async () => {
+    if (addingPasskey) return
+
+    setAddPasskeyStep("register")
+    setAddingPasskey(true)
+    setAddPasskeyError(null)
+
+    try {
+      const { data, error } = await authClient.passkey.addPasskey()
+
+      if (error) {
+        if (isPasskeyCancelledError(error)) {
+          setAddPasskeyError("Passkey registration was cancelled.")
+        } else {
+          setAddPasskeyError(
+            error.message ?? "Failed to register passkey. Please try again."
+          )
+        }
+        return
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: trpc.user.listPasskeys.queryKey(),
+      })
+
+      setCreatedPasskeyId(data?.id ?? null)
+      setAddPasskeyStep("name")
+    } catch {
+      setAddPasskeyError("Failed to register passkey. Please try again.")
+    } finally {
+      setAddingPasskey(false)
+    }
+  }
+
+  const handleSavePasskeyName = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (savingPasskeyName) return
+
+    const trimmed = newPasskeyName.trim()
+    if (!trimmed || !createdPasskeyId) {
+      setAddPasskeyStep("done")
+      return
+    }
+
+    setSavingPasskeyName(true)
+    setAddPasskeyError(null)
+
+    try {
+      const { error } = await authClient.passkey.updatePasskey({
+        id: createdPasskeyId,
+        name: trimmed,
+      })
+
+      if (error) {
+        setAddPasskeyError(error.message ?? "Failed to save passkey name.")
+        return
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: trpc.user.listPasskeys.queryKey(),
+      })
+      setNewPasskeyName(trimmed)
+      setAddPasskeyStep("done")
+    } finally {
+      setSavingPasskeyName(false)
+    }
+  }
 
   if (isPending) {
     return (
@@ -561,9 +648,239 @@ export default function Page() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Button variant="rounded" size="lg">
-                  Add Passkey
-                </Button>
+                <Dialog
+                  open={addPasskeyOpen}
+                  onOpenChange={(open) => {
+                    if (!addingPasskey && !savingPasskeyName) {
+                      setAddPasskeyOpen(open)
+                    }
+                  }}
+                  onOpenChangeComplete={(open) => {
+                    if (!open) resetAddPasskey()
+                  }}
+                >
+                  <DialogTrigger
+                    render={
+                      <Button variant="rounded" size="lg">
+                        Add Passkey
+                      </Button>
+                    }
+                  />
+
+                  <DialogContent
+                    className="sm:max-w-md"
+                    showCloseButton={false}
+                  >
+                    {addPasskeyStep === "info" && (
+                      <>
+                        <DialogHeader>
+                          <DialogTitle>Add a Passkey</DialogTitle>
+                          <DialogDescription>
+                            Passkeys are a faster, more secure alternative to
+                            passwords. Your device creates a cryptographic key
+                            protected by your biometrics, PIN, or security key.
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="mt-4 space-y-3 text-sm">
+                          <div className="flex items-start gap-3">
+                            <Icons.FingerprintPattern className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                            <div>
+                              <p className="font-medium text-foreground">
+                                Passwordless sign-in
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Sign in using Touch ID, Face ID, Windows Hello,
+                                a password manager, or a hardware key.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                            <Icons.ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                            <div>
+                              <p className="font-medium text-foreground">
+                                No 2FA code required
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Because a passkey verifies both your device and
+                                identity, signing in with one won&apos;t require
+                                an authenticator code.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <DialogFooter className="mt-4 grid grid-cols-2 gap-2">
+                          <DialogClose
+                            render={
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="xl"
+                                className="w-full rounded-full"
+                              >
+                                Cancel
+                              </Button>
+                            }
+                          />
+                          <Button
+                            type="button"
+                            variant="rounded"
+                            size="xl"
+                            className="w-full"
+                            onClick={handleRegisterPasskey}
+                          >
+                            Continue
+                          </Button>
+                        </DialogFooter>
+                      </>
+                    )}
+
+                    {addPasskeyStep === "register" && (
+                      <>
+                        <DialogHeader>
+                          <DialogTitle>
+                            {addingPasskey
+                              ? "Waiting for Passkey"
+                              : "Passkey Setup Incomplete"}
+                          </DialogTitle>
+                          <DialogDescription>
+                            {addingPasskey
+                              ? "Complete the prompt on your device or browser to register your passkey."
+                              : "We couldn't finish registering your passkey."}
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="my-6 flex flex-col items-center justify-center gap-3 text-center">
+                          {addPasskeyError && (
+                            <p className="text-xs text-destructive">
+                              {addPasskeyError}
+                            </p>
+                          )}
+                        </div>
+
+                        <DialogFooter className="mt-4 grid grid-cols-2 gap-2">
+                          <DialogClose
+                            render={
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="xl"
+                                className="w-full rounded-full"
+                                disabled={addingPasskey}
+                              >
+                                Cancel
+                              </Button>
+                            }
+                          />
+                          <Button
+                            type="button"
+                            variant="rounded"
+                            size="xl"
+                            className="w-full"
+                            disabled={addingPasskey}
+                            onClick={handleRegisterPasskey}
+                          >
+                            {addingPasskey && (
+                              <Icons.Loader2 className="animate-spin" />
+                            )}
+                            Try Again
+                          </Button>
+                        </DialogFooter>
+                      </>
+                    )}
+
+                    {addPasskeyStep === "name" && (
+                      <form onSubmit={handleSavePasskeyName}>
+                        <DialogHeader>
+                          <DialogTitle>Name Your Passkey</DialogTitle>
+                          <DialogDescription>
+                            Give it a name so you can easily recognize it later.
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="mt-6 flex flex-col gap-2">
+                          <Input
+                            type="text"
+                            autoFocus
+                            maxLength={64}
+                            className="h-11 rounded-full bg-background! text-base"
+                            placeholder="e.g. MacBook Touch ID"
+                            value={newPasskeyName}
+                            onChange={(e) => setNewPasskeyName(e.target.value)}
+                            disabled={savingPasskeyName}
+                          />
+                          {addPasskeyError && (
+                            <p className="text-xs text-destructive">
+                              {addPasskeyError}
+                            </p>
+                          )}
+                        </div>
+
+                        <DialogFooter className="mt-4 grid grid-cols-2 gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="xl"
+                            className="w-full rounded-full"
+                            disabled={savingPasskeyName}
+                            onClick={() => setAddPasskeyStep("done")}
+                          >
+                            Skip
+                          </Button>
+                          <Button
+                            type="submit"
+                            variant="rounded"
+                            size="xl"
+                            className="w-full"
+                            disabled={savingPasskeyName}
+                          >
+                            {savingPasskeyName && (
+                              <Icons.Loader2 className="animate-spin" />
+                            )}
+                            Save
+                          </Button>
+                        </DialogFooter>
+                      </form>
+                    )}
+
+                    {addPasskeyStep === "done" && (
+                      <>
+                        <DialogHeader>
+                          <DialogTitle>Passkey Added</DialogTitle>
+                          <DialogDescription>
+                            {newPasskeyName.trim() ? (
+                              <>
+                                <span className="font-medium text-foreground">
+                                  {newPasskeyName.trim()}
+                                </span>{" "}
+                                is ready to use. You can now sign in with this
+                                passkey without a password or 2FA code.
+                              </>
+                            ) : (
+                              "Your passkey is ready to use. You can now sign in with it without a password or 2FA code."
+                            )}
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <DialogFooter className="mt-4">
+                          <DialogClose
+                            render={
+                              <Button
+                                type="button"
+                                variant="rounded"
+                                size="xl"
+                                className="w-full"
+                              >
+                                Done
+                              </Button>
+                            }
+                          />
+                        </DialogFooter>
+                      </>
+                    )}
+                  </DialogContent>
+                </Dialog>
               </div>
             </div>
 
