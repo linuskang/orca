@@ -1,14 +1,14 @@
 "use client"
 
-import Link from "next/link"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Loader2 } from "lucide-react"
-
 import { authClient } from "@/lib/auth-client"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+
+import Image from "next/image"
+import Link from "next/link"
+
+import { createForm, useForm } from "@workspace/ui/components/form"
 import { Button } from "@workspace/ui/components/button"
-import { Card } from "@workspace/ui/components/card"
-import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Input } from "@workspace/ui/components/input"
 import {
   InputOTP,
@@ -16,208 +16,300 @@ import {
   InputOTPSeparator,
   InputOTPSlot,
 } from "@workspace/ui/components/input-otp"
-import { Label } from "@workspace/ui/components/label"
 
-type VerifyMode = "totp" | "backup"
+type TOTPFormValues = {
+  code: string
+}
 
-export default function TwoFactorPage() {
-  const router = useRouter()
+type BackupCodeFormValues = {
+  backupCode: string
+}
 
-  const [mode, setMode] = useState<VerifyMode>("totp")
-  const [totpCode, setTotpCode] = useState("")
-  const [backupCode, setBackupCode] = useState("")
-  const [trustDevice, setTrustDevice] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+const TOTPForm = createForm<TOTPFormValues>()
+const BackupCodeForm = createForm<BackupCodeFormValues>()
+
+export default function Page() {
+  const [tab, setTab] = useState<"totp" | "backupCode">("totp")
   const [sessionExpired, setSessionExpired] = useState(false)
 
-  const handleModeChange = (nextMode: VerifyMode) => {
-    setMode(nextMode)
-    setError(null)
+  const router = useRouter()
+
+  const totpForm = useForm<TOTPFormValues>({
+    defaultValues: {
+      code: "",
+    },
+  })
+
+  const backupCodeForm = useForm<BackupCodeFormValues>({
+    defaultValues: {
+      backupCode: "",
+    },
+  })
+
+  const handleTabChange = (nextTab: "totp" | "backupCode") => {
+    setTab(nextTab)
     setSessionExpired(false)
+    totpForm.clearErrors()
+    backupCodeForm.clearErrors()
   }
-
-  const handleVerifyError = (err: { code?: string; message?: string }) => {
-    if (err.code === "INVALID_TWO_FACTOR_COOKIE") {
-      setSessionExpired(true)
-      setError("Your sign-in session expired. Please sign in again.")
-      return
-    }
-    setError(err.message ?? "Verification failed. Please try again.")
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSessionExpired(false)
-
-    if (mode === "totp") {
-      if (totpCode.length !== 6) return
-      setSubmitting(true)
-
-      const { error: verifyError } = await authClient.twoFactor.verifyTotp({
-        code: totpCode,
-        trustDevice,
-      })
-
-      setSubmitting(false)
-
-      if (verifyError) {
-        handleVerifyError(verifyError)
-        setTotpCode("")
-        return
-      }
-
-      router.push("/")
-      return
-    }
-
-    const trimmedBackup = backupCode.trim()
-    if (!trimmedBackup) return
-
-    setSubmitting(true)
-
-    const { error: backupError } = await authClient.twoFactor.verifyBackupCode({
-      code: trimmedBackup,
-      trustDevice,
-    })
-
-    setSubmitting(false)
-
-    if (backupError) {
-      handleVerifyError(backupError)
-      return
-    }
-
-    router.push("/")
-  }
-
-  const canSubmit =
-    mode === "totp" ? totpCode.length === 6 : backupCode.trim().length > 0
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <Card className="w-full max-w-sm bg-card shadow-md">
-        <div className="rounded-b-xl border-b border-inner-border bg-inner-card p-4">
-          <h1 className="text-xl font-semibold text-foreground">Orca</h1>
-          <p className="mt-1 text-xs text-card-foreground">
-            {mode === "totp"
-              ? "Enter the 6-digit code from your authenticator app"
-              : "Enter one of your single-use backup codes"}
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            {mode === "totp" ? (
-              <div className="flex flex-col items-center gap-2 py-1">
-                <Label htmlFor="two-factor-totp" className="sr-only">
-                  Verification code
-                </Label>
-                <InputOTP
-                  id="two-factor-totp"
-                  maxLength={6}
-                  inputMode="numeric"
-                  pattern="^[0-9]*$"
-                  autoFocus
-                  value={totpCode}
-                  onChange={(value) => setTotpCode(value.replace(/\D/g, ""))}
-                >
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                  </InputOTPGroup>
-                  <InputOTPSeparator />
-                  <InputOTPGroup>
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <Label htmlFor="two-factor-backup" className="text-xs">
-                  Backup code
-                </Label>
-                <Input
-                  id="two-factor-backup"
-                  type="text"
-                  autoComplete="one-time-code"
-                  autoFocus
-                  placeholder="Enter backup code"
-                  className="font-mono text-foreground"
-                  value={backupCode}
-                  onChange={(e) => setBackupCode(e.target.value)}
-                />
-              </div>
-            )}
-
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="trust-device"
-                checked={trustDevice}
-                onCheckedChange={(checked) => setTrustDevice(checked)}
-              />
-              <Label
-                htmlFor="trust-device"
-                className="text-xs font-normal text-card-foreground"
-              >
-                Trust this device for 30 days
-              </Label>
-            </div>
-
-            {sessionExpired ? (
-              <Button
-                type="button"
-                className="w-full"
-                onClick={() => router.push("/auth/login")}
-              >
-                Return to sign in
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={submitting || !canSubmit}
-              >
-                {submitting && <Loader2 className="animate-spin" />}
-                Verify
-              </Button>
-            )}
-
-            {error && (
-              <p className="text-center text-xs text-destructive">{error}</p>
-            )}
-          </form>
+    <main className="min-h-screen bg-secondary-background pt-20">
+      <div className="mx-auto flex max-w-sm flex-col items-start">
+        {/* Logo */}
+        <div className="self-center rounded-xl bg-black p-1">
+          <Image
+            src="/dark-orca-logo.svg"
+            alt="Orca Logo"
+            width={30}
+            height={30}
+          />
         </div>
 
-        <div className="flex flex-col items-center justify-center gap-2 py-3">
-          <p className="text-xs font-medium text-card-foreground">
-            {mode === "totp" ? (
-              <button
-                type="button"
-                className="underline"
-                onClick={() => handleModeChange("backup")}
-              >
-                Use a backup code instead
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="underline"
-                onClick={() => handleModeChange("totp")}
-              >
-                Use authenticator app code
-              </button>
-            )}
+        <h1 className="mt-4 self-center text-2xl font-semibold text-primary">
+          Sign in to Orca
+        </h1>
+
+        <div className="flex w-full flex-col">
+          <p className="mx-auto mt-4 text-center text-sm">
+            {tab === "totp"
+              ? "Open your authenticator app to view your one-time password."
+              : "Enter one of your backup codes from when you configured 2FA to sign in."}
           </p>
-          <p className="text-xs font-medium text-card-foreground">
-            <Link href="/auth/login" className="underline">
+
+          {tab === "totp" ? (
+            <TOTPForm
+              form={totpForm}
+              onSubmit={async (d) => {
+                setSessionExpired(false)
+
+                const { error } = await authClient.twoFactor.verifyTotp({
+                  code: d.code,
+                })
+
+                if (error) {
+                  if (error.code === "INVALID_TWO_FACTOR_COOKIE") {
+                    setSessionExpired(true)
+                    totpForm.setError("code", {
+                      message:
+                        "Your sign-in session expired. Please sign in again.",
+                    })
+                    return
+                  }
+
+                  totpForm.setValue("code", "")
+                  totpForm.setError("code", {
+                    message:
+                      error.message ?? "Verification failed. Please try again.",
+                  })
+                  return
+                }
+
+                router.push("/")
+              }}
+            >
+              <div className="mt-6 flex flex-col items-center gap-3">
+                <TOTPForm.Item name="code">
+                  <div className="flex flex-col items-center gap-2">
+                    <TOTPForm.Label>
+                      <span className="text-sm text-primary">
+                        One-time password
+                      </span>
+                    </TOTPForm.Label>
+
+                    <TOTPForm.Field
+                      required
+                      rules={{
+                        minLength: {
+                          value: 6,
+                          message: "Enter the 6-digit verification code.",
+                        },
+                      }}
+                    >
+                      <InputOTP
+                        maxLength={6}
+                        inputMode="numeric"
+                        pattern="^[0-9]*$"
+                        autoFocus
+                      >
+                        <InputOTPGroup>
+                          <InputOTPSlot
+                            index={0}
+                            className="size-11 bg-background! text-base"
+                          />
+                          <InputOTPSlot
+                            index={1}
+                            className="size-11 bg-background! text-base"
+                          />
+                          <InputOTPSlot
+                            index={2}
+                            className="size-11 bg-background! text-base"
+                          />
+                        </InputOTPGroup>
+                        <InputOTPSeparator />
+                        <InputOTPGroup>
+                          <InputOTPSlot
+                            index={3}
+                            className="size-11 bg-background! text-base"
+                          />
+                          <InputOTPSlot
+                            index={4}
+                            className="size-11 bg-background! text-base"
+                          />
+                          <InputOTPSlot
+                            index={5}
+                            className="size-11 bg-background! text-base"
+                          />
+                        </InputOTPGroup>
+                      </InputOTP>
+                    </TOTPForm.Field>
+
+                    <TOTPForm.Error
+                      name="code"
+                      className="text-center text-xs text-destructive"
+                    />
+                  </div>
+                </TOTPForm.Item>
+
+                {sessionExpired ? (
+                  <Button
+                    type="button"
+                    variant="rounded"
+                    size="xl"
+                    className="mt-2 w-full rounded-full text-base"
+                    onClick={() => router.push("/auth/login")}
+                  >
+                    Return to sign in
+                  </Button>
+                ) : (
+                  <TOTPForm.Submit asChild disableWhileSubmitting>
+                    <Button
+                      variant="rounded"
+                      size="xl"
+                      className="mt-2 w-full rounded-full text-base"
+                    >
+                      Verify
+                    </Button>
+                  </TOTPForm.Submit>
+                )}
+              </div>
+            </TOTPForm>
+          ) : (
+            <BackupCodeForm
+              form={backupCodeForm}
+              onSubmit={async (d) => {
+                setSessionExpired(false)
+                const trimmed = d.backupCode.trim()
+                if (!trimmed) {
+                  backupCodeForm.setError("backupCode", {
+                    message: "Enter a backup code.",
+                  })
+                  return
+                }
+
+                const { error } = await authClient.twoFactor.verifyBackupCode({
+                  code: trimmed,
+                })
+
+                if (error) {
+                  if (error.code === "INVALID_TWO_FACTOR_COOKIE") {
+                    setSessionExpired(true)
+                    backupCodeForm.setError("backupCode", {
+                      message:
+                        "Your sign-in session expired. Please sign in again.",
+                    })
+                    return
+                  }
+
+                  backupCodeForm.setError("backupCode", {
+                    message:
+                      error.message ?? "Verification failed. Please try again.",
+                  })
+                  return
+                }
+
+                router.push("/")
+              }}
+            >
+              <div className="mt-6 flex flex-col gap-3">
+                <BackupCodeForm.Item name="backupCode">
+                  <div className="flex flex-col gap-2">
+                    <span className="text-center text-sm text-primary">
+                      Backup code
+                    </span>
+
+                    <BackupCodeForm.Field required>
+                      <Input
+                        type="text"
+                        autoComplete="one-time-code"
+                        autoFocus
+                        className="h-11 rounded-full bg-background!"
+                      />
+                    </BackupCodeForm.Field>
+
+                    <BackupCodeForm.Error
+                      name="backupCode"
+                      className="text-xs text-destructive"
+                    />
+                  </div>
+                </BackupCodeForm.Item>
+
+                {sessionExpired ? (
+                  <Button
+                    type="button"
+                    variant="rounded"
+                    size="xl"
+                    className="mt-2 w-full rounded-full text-base"
+                    onClick={() => router.push("/auth/login")}
+                  >
+                    Return to sign in
+                  </Button>
+                ) : (
+                  <BackupCodeForm.Submit asChild disableWhileSubmitting>
+                    <Button
+                      variant="rounded"
+                      size="xl"
+                      className="mt-2 w-full rounded-full text-base"
+                    >
+                      Verify
+                    </Button>
+                  </BackupCodeForm.Submit>
+                )}
+              </div>
+            </BackupCodeForm>
+          )}
+
+          {tab === "totp" ? (
+            <p className="mx-auto mt-6 max-w-2xs text-center text-xs text-foreground">
+              Lost access to your 2FA device? <br />
+              <button
+                type="button"
+                onClick={() => handleTabChange("backupCode")}
+                className="mt-1 text-primary hover:underline"
+              >
+                Enter a backup code
+              </button>
+            </p>
+          ) : (
+            <p className="mx-auto mt-6 max-w-2xs text-center text-xs text-foreground">
+              Got your 2FA device? <br />
+              <button
+                type="button"
+                onClick={() => handleTabChange("totp")}
+                className="mt-1 text-primary hover:underline"
+              >
+                Enter a one-time password.
+              </button>
+            </p>
+          )}
+
+          <p className="mx-auto mt-4 text-center text-xs text-muted-foreground">
+            <Link href="/auth/login" className="hover:underline">
               Back to sign in
             </Link>
           </p>
         </div>
-      </Card>
-    </div>
+      </div>
+    </main>
   )
 }
